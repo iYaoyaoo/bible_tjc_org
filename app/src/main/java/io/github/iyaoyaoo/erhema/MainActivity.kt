@@ -244,17 +244,6 @@ class MainActivity : AppCompatActivity() {
           setupScroll();
           function setupConvert(){
             if(window.__erhemaT2S===false||window.__erhemaConvertWatch){return;}
-            function isHans(){
-              if(location.hostname==='appassets.androidplatform.net'){return true;}
-              var l=((document.documentElement.lang||'')+' '+(document.body.lang||'')).toLowerCase();
-              if(l.indexOf('zh-cn')>=0||l.indexOf('zh-hans')>=0||l.indexOf('zhs')>=0){return true;}
-              try{
-                var v=(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
-                if(v==='zhs'||v==='zh-cn'||v==='zh-hans'){return true;}
-              }catch(e){}
-              return false;
-            }
-            if(isHans()){return;}
             var data=window.__erhemaT2SMap;
             if(!data||!data[0]||data[0].length!==data[1].length){return;}
             window.__erhemaConvertWatch=true;
@@ -318,14 +307,12 @@ class MainActivity : AppCompatActivity() {
             }
             var schedule=window.requestIdleCallback?function(fn){requestIdleCallback(fn,{timeout:800});}:function(fn){setTimeout(fn,16);};
             function walk(w){
-              window.__erhemaConverting=true;
               var n=0;
               while(n<250){
                 var node=w.nextNode();
-                if(!node){window.__erhemaConverting=false;return;}
+                if(!node){return;}
                 convertNode(node);n++;
               }
-              setTimeout(function(){window.__erhemaConverting=false;},0);
               schedule(function(){walk(w);});
             }
             walk(document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null));
@@ -340,7 +327,6 @@ class MainActivity : AppCompatActivity() {
               }
             }
             new MutationObserver(function(records){
-              if(window.__erhemaConverting){return;}
               for(var i=0;i<records.length;i++){
                 var r=records[i];
                 if(r.type==='characterData'){pending.push(r.target);}
