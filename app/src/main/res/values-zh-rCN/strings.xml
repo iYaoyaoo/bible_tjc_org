@@ -33,6 +33,6 @@
     <string name="shortcut_about">关于</string>
 
     <string name="about_title">关于</string>
-    <string name="about_message">eRhema 非官方 Android 封装。\n站点：https://bible.tjc.org/\n版本：%1$s (%2$d)\n\n长按桌面图标，或点击页面右侧边缘的小把手，可打开 UA 设置、浏览器、刷新、分享和关于。\n\n本应用与真耶稣教会无隶属关系；站点内容与商标归其权利人所有。</string>
+    <string name="about_message">eRhema 非官方 Android 封装。\n站点：https://bible.tjc.org/\n版本：%1$s (%2$d)\n\n长按桌面图标，或点击页面右侧边缘的小把手，可打开 UA 设置、浏览器、刷新、分享和关于。\n\n本应用与原作者无隶属关系；站点内容与商标归其权利人所有。</string>
     <string name="back_again_to_exit">再按一次返回退出。</string>
 </resources>

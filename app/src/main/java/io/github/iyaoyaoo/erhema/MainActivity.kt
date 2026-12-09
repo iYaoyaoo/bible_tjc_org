@@ -79,7 +79,11 @@ class MainActivity : AppCompatActivity() {
             style.textContent=
               'html{padding-top:0!important;scroll-padding-top:72px!important}'+
               'header.appbar{top:0!important;background:var(--paper)!important;'+
-              'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+              'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+
+              'a[href^="http://tjc.org"],a[href^="https://tjc.org"],'+
+              'a[href*="//tjc.org"],'+
+              'a[href*=".tjc.org"]:not([href*="bible.tjc.org"]),'+
+              'a[href*="truejesus"]{display:none!important}';
             (document.head||document.documentElement).appendChild(style);
           }
           function fixBar(){
@@ -92,10 +96,83 @@ class MainActivity : AppCompatActivity() {
               bar.style.setProperty('-webkit-backdrop-filter','none','important');
             }
           }
+          var brandPatterns=[
+            '真耶稣教会国际联合总会（International Assembly of the True Jesus Church）',
+            '（International Assembly of the True Jesus Church）',
+            '(International Assembly of the True Jesus Church)',
+            '真耶稣教会国际联合总会',
+            'International Assembly of the True Jesus Church',
+            'True Jesus Church',
+            '真耶稣教会'
+          ];
+          function stripBrand(s){
+            for(var i=0;i<brandPatterns.length;i++){
+              s=s.split(brandPatterns[i]).join('');
+            }
+            return s;
+          }
+          function hasBrand(s){
+            for(var i=0;i<brandPatterns.length;i++){
+              if(s.indexOf(brandPatterns[i])>=0){return true;}
+            }
+            return false;
+          }
+          function onlyBrand(s){
+            if(!hasBrand(s)){return false;}
+            return stripBrand(s).replace(/[\s:：·|,，。.\-—]/g,'')==='';
+          }
+          function hideBrand(){
+            if(window.__erhemaHiding){return;}
+            window.__erhemaHiding=true;
+            try{
+              var links=document.querySelectorAll('a[href]');
+              for(var i=0;i<links.length;i++){
+                var a=links[i];
+                var text=(a.textContent||'').trim();
+                var href=a.getAttribute('href')||'';
+                var hide=false;
+                if(href){
+                  try{
+                    var u=new URL(href,location.href);
+                    var h=u.hostname.toLowerCase();
+                    if(h!=='bible.tjc.org'&&h!=='www.bible.tjc.org'&&
+                      (h==='tjc.org'||h.indexOf('tjc.org')===0||h.indexOf('.tjc.org')>=0||h.indexOf('truejesus')>=0)){
+                      hide=true;
+                    }
+                  }catch(e){}
+                }
+                if(!hide&&onlyBrand(text)){hide=true;}
+                if(hide){a.style.setProperty('display','none','important');}
+              }
+              var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+              var nodes=[];
+              while(walker.nextNode()){
+                var node=walker.currentNode;
+                if(node.nodeValue&&hasBrand(node.nodeValue)){
+                  var parent=node.parentElement;
+                  if(parent&&!/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(parent.tagName)){nodes.push(node);}
+                }
+              }
+              for(var j=0;j<nodes.length;j++){
+                var n=nodes[j],p=n.parentElement;
+                if(!p){continue;}
+                var t=(p.textContent||'').trim();
+                if(onlyBrand(t)){
+                  p.style.setProperty('display','none','important');
+                }else{
+                  var cleaned=stripBrand(n.nodeValue);
+                  if(cleaned!==n.nodeValue){n.nodeValue=cleaned;}
+                  if(!p.textContent.trim()&&!p.children.length){p.style.setProperty('display','none','important');}
+                }
+              }
+            }catch(e){}
+            setTimeout(function(){window.__erhemaHiding=false;},0);
+          }
           var html=document.documentElement;
           html.style.setProperty('padding-top','0','important');
           html.style.setProperty('scroll-padding-top','72px','important');
           fixBar();
+          hideBrand();
           function send(){
             try{
               var bg=getComputedStyle(document.body).backgroundColor;
@@ -113,6 +190,14 @@ class MainActivity : AppCompatActivity() {
             window.__erhemaThemeObserver=true;
             new MutationObserver(function(){fixBar();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
             new MutationObserver(function(){fixBar();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
+          }
+          if(!window.__erhemaBrandObserver){
+            window.__erhemaBrandObserver=true;
+            var brandTimer=null;
+            new MutationObserver(function(){
+              if(window.__erhemaHiding||brandTimer){return;}
+              brandTimer=setTimeout(function(){brandTimer=null;hideBrand();},350);
+            }).observe(document.body,{childList:true,subtree:true,characterData:true});
           }
         })();
     """.trimIndent()
