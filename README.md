@@ -93,9 +93,17 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+## 界面与入口
+
+- 不显示原生标题栏，WebView 内容直接铺满窗口；状态栏/导航栏使用透明背景并按系统栏 insets 留出安全区。
+- 状态栏图标颜色读取页面实际背景色（含站点 Aa 主题切换）自动切换明暗。
+- 设置与操作入口改为**长按桌面应用图标**的静态快捷方式：UA 设置、浏览器、刷新、分享、关于。
+- 应用名仍为 “eRhema（非官方）”，关于页保留非官方声明，合规标注未移除。
+- 站点 header 的半透明背景在 WebView 中可能因 `backdrop-filter` 不生效而透底；壳层仅对 `header.appbar` 做最小内联样式覆盖（不透明 `var(--paper)`、关闭 `backdrop-filter`），不改站点其它样式。
+
 ## User-Agent 设置
 
-应用内菜单 → “User-Agent 设置”：
+长按桌面图标 → “UA 设置”：
 
 - 默认（WebView）
 - 桌面版 Chrome（预设）
@@ -106,7 +114,7 @@ git push origin v1.0.0
 
 ## 已知限制
 
-- 站点由 Vercel 托管并可能启用人机校验；WebView 是否通过需真机验证，失败时请用菜单“在浏览器打开”。
+- 站点由 Vercel 托管并可能启用人机校验；WebView 是否通过需真机验证，失败时长按桌面图标选择“浏览器”。
 - Google 登录在 WebView 中可能返回 `disallowed_useragent`；登录不是 v1 的硬性验收项。
 - 站点“离线下载”等能力能否在 WebView 内完成需实测；本应用不承诺全量离线。
 - 本项目不发布到 Google Play 或国内应用商店。

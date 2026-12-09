@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="ua_settings"
+        android:shortcutLongLabel="@string/shortcut_ua"
+        android:shortcutShortLabel="@string/shortcut_ua">
+        <intent
+            android:action="io.github.iyaoyaoo.erhema.OPEN_SETTINGS"
+            android:targetClass="io.github.iyaoyaoo.erhema.MainActivity"
+            android:targetPackage="io.github.iyaoyaoo.erhema" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="open_browser"
+        android:shortcutLongLabel="@string/shortcut_browser"
+        android:shortcutShortLabel="@string/shortcut_browser">
+        <intent
+            android:action="io.github.iyaoyaoo.erhema.OPEN_BROWSER"
+            android:targetClass="io.github.iyaoyaoo.erhema.MainActivity"
+            android:targetPackage="io.github.iyaoyaoo.erhema" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="refresh"
+        android:shortcutLongLabel="@string/shortcut_refresh"
+        android:shortcutShortLabel="@string/shortcut_refresh">
+        <intent
+            android:action="io.github.iyaoyaoo.erhema.REFRESH"
+            android:targetClass="io.github.iyaoyaoo.erhema.MainActivity"
+            android:targetPackage="io.github.iyaoyaoo.erhema" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="share"
+        android:shortcutLongLabel="@string/shortcut_share"
+        android:shortcutShortLabel="@string/shortcut_share">
+        <intent
+            android:action="io.github.iyaoyaoo.erhema.SHARE"
+            android:targetClass="io.github.iyaoyaoo.erhema.MainActivity"
+            android:targetPackage="io.github.iyaoyaoo.erhema" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="about"
+        android:shortcutLongLabel="@string/shortcut_about"
+        android:shortcutShortLabel="@string/shortcut_about">
+        <intent
+            android:action="io.github.iyaoyaoo.erhema.ABOUT"
+            android:targetClass="io.github.iyaoyaoo.erhema.MainActivity"
+            android:targetPackage="io.github.iyaoyaoo.erhema" />
+    </shortcut>
+</shortcuts>

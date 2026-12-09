@@ -1,23 +1,24 @@
 package io.github.iyaoyaoo.erhema
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Dialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -34,7 +35,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -45,6 +45,7 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var root: View
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private lateinit var prefs: AppPrefs
@@ -61,6 +62,39 @@ class MainActivity : AppCompatActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
     }
+
+    private val pageFixScript = """
+        (function(){
+          if(!document.body){return;}
+          function fixBar(){
+            var bar=document.querySelector('header.appbar');
+            if(bar){
+              bar.style.setProperty('background','var(--paper)','important');
+              bar.style.setProperty('backdrop-filter','none','important');
+              bar.style.setProperty('-webkit-backdrop-filter','none','important');
+            }
+          }
+          fixBar();
+          function send(){
+            try{
+              var bg=getComputedStyle(document.body).backgroundColor;
+              var m=bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+              var dark;
+              if(m){dark=(0.299*+m[1]+0.587*+m[2]+0.114*+m[3])/255<0.5;}
+              else{dark=matchMedia('(prefers-color-scheme: dark)').matches;}
+              var hex='';
+              if(m){hex='#'+[m[1],m[2],m[3]].map(function(x){return ('0'+parseInt(x,10).toString(16)).slice(-2);}).join('');}
+              if(window.ErhemaTheme){window.ErhemaTheme.setTheme(dark,hex);}
+            }catch(e){}
+          }
+          send();
+          if(!window.__erhemaThemeObserver){
+            window.__erhemaThemeObserver=true;
+            new MutationObserver(function(){fixBar();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
+            new MutationObserver(function(){fixBar();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
+          }
+        })();
+    """.trimIndent()
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -87,17 +121,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.decorView.setBackgroundColor(Color.BLACK)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
 
         setContentView(R.layout.activity_main)
 
-        val root = findViewById<View>(R.id.root)
+        root = findViewById(R.id.root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             view.updatePadding(
                 left = bars.left,
                 top = bars.top,
@@ -107,13 +140,13 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.title = getString(R.string.app_name)
-
         webView = findViewById(R.id.web_view)
         progress = findViewById(R.id.progress)
         prefs = AppPrefs(this)
+
+        val initialDark = (resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applyPageChrome(initialDark, null)
 
         setupWebView()
 
@@ -127,8 +160,13 @@ class MainActivity : AppCompatActivity() {
                 handleBack()
             }
         })
+
+        if (savedInstanceState == null) {
+            handleShortcutIntent(intent)
+        }
     }
 
+    @SuppressLint("AddJavascriptInterface")
     private fun setupWebView() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         webView.setBackgroundColor(ContextCompat.getColor(this, R.color.window_background))
@@ -155,6 +193,7 @@ class MainActivity : AppCompatActivity() {
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webView.addJavascriptInterface(ThemeBridge(), "ErhemaTheme")
 
         webView.webViewClient = createWebViewClient()
         webView.webChromeClient = createWebChromeClient()
@@ -178,6 +217,15 @@ class MainActivity : AppCompatActivity() {
         ): Boolean {
             val url = request?.url ?: return false
             return handleUrl(url)
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            super.onPageFinished(view, url)
+            if (url != null &&
+                (url.startsWith("https://bible.tjc.org") || url.startsWith(errorUrl))
+            ) {
+                view?.evaluateJavascript(pageFixScript, null)
+            }
         }
 
         override fun onReceivedError(
@@ -366,6 +414,28 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.ua_applied, Toast.LENGTH_SHORT).show()
     }
 
+    private fun applyPageChrome(dark: Boolean, backgroundHex: String?) {
+        val fallback = if (dark) "#13151c" else "#fbfbf8"
+        val color = try {
+            if (backgroundHex.isNullOrBlank()) Color.parseColor(fallback)
+            else Color.parseColor(backgroundHex)
+        } catch (e: Exception) {
+            Color.parseColor(fallback)
+        }
+
+        root.setBackgroundColor(color)
+        window.decorView.setBackgroundColor(color)
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(color)
+        }
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
     private fun handleDownload(
         url: String,
         userAgent: String?,
@@ -436,44 +506,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.menu_main, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.action_refresh -> {
-                webView.reload()
-                true
-            }
-
-            R.id.action_settings -> {
-                SettingsDialog.show(
-                    this,
-                    prefs,
-                    webView.settings.userAgentString
-                ) { ua -> applyUserAgent(ua) }
-                true
-            }
-
-            R.id.action_open_browser -> {
-                openExternal(currentSiteUrl())
-                true
-            }
-
-            R.id.action_share -> {
-                shareCurrentUrl()
-                true
-            }
-
-            R.id.action_about -> {
-                showAbout()
-                true
-            }
-
-            else -> super.onOptionsItemSelected(item)
-        }
+    private fun showSettings() {
+        SettingsDialog.show(
+            this,
+            prefs,
+            webView.settings.userAgentString
+        ) { ua -> applyUserAgent(ua) }
     }
 
     private fun shareCurrentUrl() {
@@ -500,6 +538,22 @@ class MainActivity : AppCompatActivity() {
             )
             .setPositiveButton(android.R.string.ok, null)
             .show()
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_OPEN_SETTINGS -> webView.post { showSettings() }
+            ACTION_OPEN_BROWSER -> openExternal(currentSiteUrl())
+            ACTION_REFRESH -> webView.reload()
+            ACTION_SHARE -> shareCurrentUrl()
+            ACTION_ABOUT -> showAbout()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -533,5 +587,27 @@ class MainActivity : AppCompatActivity() {
             webView.destroy()
         }
         super.onDestroy()
+    }
+
+    inner class ThemeBridge {
+        @JavascriptInterface
+        fun setTheme(dark: Boolean, backgroundHex: String) {
+            if (!::webView.isInitialized) return
+            runOnUiThread {
+                val host = webView.url?.let { Uri.parse(it).host } ?: return@runOnUiThread
+                if (host != "bible.tjc.org" && host != "appassets.androidplatform.net") {
+                    return@runOnUiThread
+                }
+                applyPageChrome(dark, backgroundHex)
+            }
+        }
+    }
+
+    companion object {
+        private const val ACTION_OPEN_SETTINGS = "io.github.iyaoyaoo.erhema.OPEN_SETTINGS"
+        private const val ACTION_OPEN_BROWSER = "io.github.iyaoyaoo.erhema.OPEN_BROWSER"
+        private const val ACTION_REFRESH = "io.github.iyaoyaoo.erhema.REFRESH"
+        private const val ACTION_SHARE = "io.github.iyaoyaoo.erhema.SHARE"
+        private const val ACTION_ABOUT = "io.github.iyaoyaoo.erhema.ABOUT"
     }
 }
