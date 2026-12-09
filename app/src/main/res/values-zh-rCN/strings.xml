@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">eRhema（非官方）</string>
+
+    <string name="menu_refresh">刷新</string>
+    <string name="menu_settings">User-Agent 设置</string>
+    <string name="menu_open_browser">在浏览器打开</string>
+    <string name="menu_share">分享当前链接</string>
+    <string name="menu_about">关于</string>
+
+    <string name="ua_title">User-Agent 设置</string>
+    <string name="ua_default">默认（WebView）</string>
+    <string name="ua_desktop">桌面版 Chrome（预设）</string>
+    <string name="ua_custom">自定义</string>
+    <string name="ua_custom_hint">输入自定义 User-Agent</string>
+    <string name="ua_current">当前生效 UA：%1$s</string>
+    <string name="ua_disclaimer">仅用于桌面版网站/兼容性。修改 UA 可能影响人机校验、Google 登录、页面布局、音频与下载；不保证能通过 Vercel 校验或登录。</string>
+    <string name="ua_apply">应用并重新加载</string>
+    <string name="ua_cancel">取消</string>
+    <string name="ua_reset">恢复默认</string>
+    <string name="ua_error_length">UA 长度必须为 1–512 个字符。</string>
+    <string name="ua_error_chars">UA 只能包含可打印 ASCII 字符，且不能包含换行或控制字符。</string>
+    <string name="ua_fallback_default">自定义 UA 为空，已回退默认 UA。</string>
+    <string name="ua_applied">已应用 UA，正在重新加载。</string>
+
+    <string name="download_started">开始下载。</string>
+    <string name="download_failed">下载失败。</string>
+    <string name="download_unsupported">该下载类型暂不支持，请用浏览器打开。</string>
+    <string name="notification_permission_denied">未授予通知权限，下载可能没有通知。</string>
+    <string name="http_blocked">站点返回 429/403。若长时间无法进入，请用菜单“在浏览器打开”。</string>
+    <string name="https_error">页面安全连接失败。</string>
+
+    <string name="about_title">关于</string>
+    <string name="about_message">eRhema 非官方 Android 封装。\n站点：https://bible.tjc.org/\n版本：%1$s (%2$d)\n\n本应用与真耶稣教会无隶属关系；站点内容与商标归其权利人所有。</string>
+    <string name="back_again_to_exit">再按一次返回退出。</string>
+</resources>

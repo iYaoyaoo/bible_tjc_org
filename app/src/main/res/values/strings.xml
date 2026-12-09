@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">eRhema (Unofficial)</string>
+
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_settings">User-Agent settings</string>
+    <string name="menu_open_browser">Open in browser</string>
+    <string name="menu_share">Share current link</string>
+    <string name="menu_about">About</string>
+
+    <string name="ua_title">User-Agent settings</string>
+    <string name="ua_default">Default (WebView)</string>
+    <string name="ua_desktop">Desktop Chrome (preset)</string>
+    <string name="ua_custom">Custom</string>
+    <string name="ua_custom_hint">Enter a custom User-Agent</string>
+    <string name="ua_current">Current User-Agent: %1$s</string>
+    <string name="ua_disclaimer">For desktop-site and compatibility use only. Changing the User-Agent may affect bot checks, Google sign-in, layout, audio, and downloads. It is not guaranteed to pass Vercel verification or sign-in.</string>
+    <string name="ua_apply">Apply and reload</string>
+    <string name="ua_cancel">Cancel</string>
+    <string name="ua_reset">Restore default</string>
+    <string name="ua_error_length">User-Agent must be 1–512 characters.</string>
+    <string name="ua_error_chars">User-Agent may only contain printable ASCII characters, with no line breaks or control characters.</string>
+    <string name="ua_fallback_default">Empty custom User-Agent; restored the default.</string>
+    <string name="ua_applied">User-Agent applied; reloading.</string>
+
+    <string name="download_started">Download started.</string>
+    <string name="download_failed">Download failed.</string>
+    <string name="download_unsupported">This download type is not supported here. Please open it in a browser.</string>
+    <string name="notification_permission_denied">Notification permission was not granted; the download may not show a notification.</string>
+    <string name="http_blocked">The site returned 429/403. If it does not load, use “Open in browser”.</string>
+    <string name="https_error">The page could not be loaded securely.</string>
+
+    <string name="about_title">About</string>
+    <string name="about_message">eRhema unofficial Android wrapper.\nSite: https://bible.tjc.org/\nVersion: %1$s (%2$d)\n\nThis app is not affiliated with the True Jesus Church. Site content and trademarks belong to their respective owners.</string>
+    <string name="back_again_to_exit">Press back again to exit.</string>
+</resources>

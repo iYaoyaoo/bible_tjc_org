@@ -1,0 +1,30 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local Android configuration
+local.properties
+keystore.properties
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.b64
+*.p12
+*.pfx
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+
+# Generated deliverables
+build-output/
+
+# Local tooling artifacts
+.trae/
+.screenshots/
