@@ -26,6 +26,7 @@
     <string name="https_error">页面安全连接失败。</string>
 
     <string name="quick_menu">更多操作</string>
+    <string name="back_to_top">回到顶部</string>
     <string name="shortcut_ua">UA 设置</string>
     <string name="shortcut_browser">浏览器</string>
     <string name="shortcut_refresh">刷新</string>

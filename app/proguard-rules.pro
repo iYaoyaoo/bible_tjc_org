@@ -7,3 +7,4 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 -keep class io.github.iyaoyaoo.erhema.MainActivity$ThemeBridge { *; }
+-keep class io.github.iyaoyaoo.erhema.MainActivity$ScrollBridge { *; }

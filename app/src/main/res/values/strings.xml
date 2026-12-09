@@ -26,6 +26,7 @@
     <string name="https_error">The page could not be loaded securely.</string>
 
     <string name="quick_menu">More actions</string>
+    <string name="back_to_top">Back to top</string>
     <string name="shortcut_ua">UA settings</string>
     <string name="shortcut_browser">Browser</string>
     <string name="shortcut_refresh">Refresh</string>

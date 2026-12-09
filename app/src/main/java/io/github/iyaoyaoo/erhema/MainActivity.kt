@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -54,7 +55,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private lateinit var quickMenu: ImageButton
+    private lateinit var backToTop: ImageButton
     private lateinit var prefs: AppPrefs
+
+    private var backToTopVisible = false
 
     private var popupDialog: Dialog? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -173,6 +177,56 @@ class MainActivity : AppCompatActivity() {
           html.style.setProperty('scroll-padding-top','72px','important');
           fixBar();
           hideBrand();
+          function setupScroll(){
+            if(window.__erhemaScrollWatch){return;}
+            window.__erhemaScrollWatch=true;
+            var shown=false,raf=0;
+            function scrollEl(t){
+              if(!t||t===document||t===document.documentElement||t===document.body){
+                return document.scrollingElement||document.documentElement;
+              }
+              return t;
+            }
+            function report(el){
+              var top=Math.max(el?el.scrollTop:0,window.pageYOffset||0);
+              var can=shown?top>280:top>400;
+              if(can!==shown){
+                shown=can;
+                try{if(window.ErhemaScroll){window.ErhemaScroll.setScrollState(can);}}catch(e){}
+              }
+            }
+            document.addEventListener('scroll',function(e){
+              var el=scrollEl(e.target);
+              window.__erhemaScrollEl=el;
+              if(raf){return;}
+              raf=requestAnimationFrame(function(){raf=0;report(el);});
+            },true);
+            window.__erhemaScrollTop=function(){
+              var el=window.__erhemaScrollEl;
+              var start=Math.max(window.pageYOffset||0,el&&el.isConnected?el.scrollTop||0:0);
+              try{
+                if(el&&el.isConnected&&el!==document.documentElement&&el!==document.body&&el!==document.scrollingElement){
+                  el.scrollTo({top:0,behavior:'smooth'});
+                }
+                window.scrollTo({top:0,behavior:'smooth'});
+              }catch(e){
+                if(el){el.scrollTop=0;}
+                window.scrollTo(0,0);
+                return;
+              }
+              if(start>0){
+                setTimeout(function(){
+                  var now=Math.max(window.pageYOffset||0,el&&el.isConnected?el.scrollTop||0:0);
+                  if(now>=start-1){
+                    if(el){el.scrollTop=0;}
+                    window.scrollTo(0,0);
+                  }
+                },800);
+              }
+            };
+            report(document.scrollingElement||document.documentElement);
+          }
+          setupScroll();
           function send(){
             try{
               var bg=getComputedStyle(document.body).backgroundColor;
@@ -250,6 +304,13 @@ class MainActivity : AppCompatActivity() {
         progress = findViewById(R.id.progress)
         quickMenu = findViewById(R.id.quick_menu)
         quickMenu.setOnClickListener { showQuickMenu() }
+        backToTop = findViewById(R.id.back_to_top)
+        backToTop.setOnClickListener {
+            webView.evaluateJavascript(
+                "window.__erhemaScrollTop&&window.__erhemaScrollTop();",
+                null
+            )
+        }
         prefs = AppPrefs(this)
 
         val initialDark = (resources.configuration.uiMode and
@@ -302,6 +363,7 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
         webView.addJavascriptInterface(ThemeBridge(), "ErhemaTheme")
+        webView.addJavascriptInterface(ScrollBridge(), "ErhemaScroll")
 
         webView.webViewClient = createWebViewClient()
         webView.webChromeClient = createWebChromeClient()
@@ -325,6 +387,11 @@ class MainActivity : AppCompatActivity() {
         ): Boolean {
             val url = request?.url ?: return false
             return handleUrl(url)
+        }
+
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            resetBackToTop()
         }
 
         override fun onPageFinished(view: WebView?, url: String?) {
@@ -537,21 +604,52 @@ class MainActivity : AppCompatActivity() {
             webView.setBackgroundColor(color)
         }
         if (::quickMenu.isInitialized) {
-            val radius = (10 * resources.displayMetrics.density)
-            val iconColor = if (dark) Color.parseColor("#F2F2F2") else Color.parseColor("#303030")
-            val pillColor = if (dark) Color.parseColor("#66000000") else Color.parseColor("#66FFFFFF")
-            quickMenu.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                setColor(pillColor)
-                cornerRadii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
-            }
-            quickMenu.imageTintList = ColorStateList.valueOf(iconColor)
+            styleSideButton(quickMenu, dark)
+        }
+        if (::backToTop.isInitialized) {
+            styleSideButton(backToTop, dark)
         }
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    private fun styleSideButton(button: ImageButton, dark: Boolean) {
+        val radius = 10 * resources.displayMetrics.density
+        val iconColor = if (dark) Color.parseColor("#F2F2F2") else Color.parseColor("#303030")
+        val pillColor = if (dark) Color.parseColor("#66000000") else Color.parseColor("#66FFFFFF")
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(pillColor)
+            cornerRadii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
+        }
+        button.imageTintList = ColorStateList.valueOf(iconColor)
+    }
+
+    private fun showBackToTop(show: Boolean) {
+        if (!::backToTop.isInitialized || show == backToTopVisible) return
+        backToTopVisible = show
+        if (show) {
+            backToTop.visibility = View.VISIBLE
+            backToTop.animate().alpha(SIDE_BUTTON_ALPHA).setDuration(180L).start()
+        } else {
+            backToTop.animate().alpha(0f).setDuration(140L).withEndAction {
+                if (!backToTopVisible) {
+                    backToTop.visibility = View.INVISIBLE
+                }
+            }.start()
+        }
+    }
+
+    private fun resetBackToTop() {
+        backToTopVisible = false
+        if (::backToTop.isInitialized) {
+            backToTop.animate().cancel()
+            backToTop.alpha = 0f
+            backToTop.visibility = View.INVISIBLE
         }
     }
 
@@ -739,7 +837,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    inner class ScrollBridge {
+        @JavascriptInterface
+        fun setScrollState(canScrollTop: Boolean) {
+            if (!::webView.isInitialized) return
+            runOnUiThread {
+                val host = webView.url?.let { Uri.parse(it).host } ?: return@runOnUiThread
+                if (host != "bible.tjc.org" && host != "appassets.androidplatform.net") {
+                    return@runOnUiThread
+                }
+                showBackToTop(canScrollTop)
+            }
+        }
+    }
+
     companion object {
+        private const val SIDE_BUTTON_ALPHA = 0.45f
         private const val ACTION_OPEN_SETTINGS = "io.github.iyaoyaoo.erhema.OPEN_SETTINGS"
         private const val ACTION_OPEN_BROWSER = "io.github.iyaoyaoo.erhema.OPEN_BROWSER"
         private const val ACTION_REFRESH = "io.github.iyaoyaoo.erhema.REFRESH"
