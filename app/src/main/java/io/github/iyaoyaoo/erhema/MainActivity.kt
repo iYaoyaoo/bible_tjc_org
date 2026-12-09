@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
     private val pageFixScript = """
         (function(){
           if(!document.body){return;}
-          function installCss(){
+          function ensureCss(){
             if(document.getElementById('erhema-page-fix')){return;}
             var style=document.createElement('style');
             style.id='erhema-page-fix';
@@ -82,7 +82,20 @@ class MainActivity : AppCompatActivity() {
               'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
             (document.head||document.documentElement).appendChild(style);
           }
-          installCss();
+          function fixBar(){
+            ensureCss();
+            var bar=document.querySelector('header.appbar');
+            if(bar){
+              bar.style.setProperty('top','0','important');
+              bar.style.setProperty('background','var(--paper)','important');
+              bar.style.setProperty('backdrop-filter','none','important');
+              bar.style.setProperty('-webkit-backdrop-filter','none','important');
+            }
+          }
+          var html=document.documentElement;
+          html.style.setProperty('padding-top','0','important');
+          html.style.setProperty('scroll-padding-top','72px','important');
+          fixBar();
           function send(){
             try{
               var bg=getComputedStyle(document.body).backgroundColor;
@@ -98,8 +111,8 @@ class MainActivity : AppCompatActivity() {
           send();
           if(!window.__erhemaThemeObserver){
             window.__erhemaThemeObserver=true;
-            new MutationObserver(function(){installCss();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
-            new MutationObserver(function(){installCss();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
+            new MutationObserver(function(){fixBar();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
+            new MutationObserver(function(){fixBar();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
           }
         })();
     """.trimIndent()
