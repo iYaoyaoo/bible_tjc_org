@@ -25,6 +25,7 @@
     <string name="http_blocked">站点返回 429/403。若长时间无法进入，请长按桌面图标并选择“浏览器”。</string>
     <string name="https_error">页面安全连接失败。</string>
 
+    <string name="quick_menu">更多操作</string>
     <string name="shortcut_ua">UA 设置</string>
     <string name="shortcut_browser">浏览器</string>
     <string name="shortcut_refresh">刷新</string>
@@ -32,6 +33,6 @@
     <string name="shortcut_about">关于</string>
 
     <string name="about_title">关于</string>
-    <string name="about_message">eRhema 非官方 Android 封装。\n站点：https://bible.tjc.org/\n版本：%1$s (%2$d)\n\n长按桌面图标可打开 UA 设置、浏览器、刷新、分享和关于。\n\n本应用与真耶稣教会无隶属关系；站点内容与商标归其权利人所有。</string>
+    <string name="about_message">eRhema 非官方 Android 封装。\n站点：https://bible.tjc.org/\n版本：%1$s (%2$d)\n\n长按桌面图标，或点击页面右侧边缘的小把手，可打开 UA 设置、浏览器、刷新、分享和关于。\n\n本应用与真耶稣教会无隶属关系；站点内容与商标归其权利人所有。</string>
     <string name="back_again_to_exit">再按一次返回退出。</string>
 </resources>

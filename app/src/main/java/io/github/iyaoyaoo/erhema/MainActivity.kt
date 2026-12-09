@@ -8,13 +8,16 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -29,6 +32,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.ImageButton
+import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -48,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var root: View
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
+    private lateinit var quickMenu: ImageButton
     private lateinit var prefs: AppPrefs
 
     private var popupDialog: Dialog? = null
@@ -66,15 +72,17 @@ class MainActivity : AppCompatActivity() {
     private val pageFixScript = """
         (function(){
           if(!document.body){return;}
-          function fixBar(){
-            var bar=document.querySelector('header.appbar');
-            if(bar){
-              bar.style.setProperty('background','var(--paper)','important');
-              bar.style.setProperty('backdrop-filter','none','important');
-              bar.style.setProperty('-webkit-backdrop-filter','none','important');
-            }
+          function installCss(){
+            if(document.getElementById('erhema-page-fix')){return;}
+            var style=document.createElement('style');
+            style.id='erhema-page-fix';
+            style.textContent=
+              'html{padding-top:0!important;scroll-padding-top:72px!important}'+
+              'header.appbar{top:0!important;background:var(--paper)!important;'+
+              'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+            (document.head||document.documentElement).appendChild(style);
           }
-          fixBar();
+          installCss();
           function send(){
             try{
               var bg=getComputedStyle(document.body).backgroundColor;
@@ -90,8 +98,8 @@ class MainActivity : AppCompatActivity() {
           send();
           if(!window.__erhemaThemeObserver){
             window.__erhemaThemeObserver=true;
-            new MutationObserver(function(){fixBar();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
-            new MutationObserver(function(){fixBar();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
+            new MutationObserver(function(){installCss();send();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-reader-theme','class','style']});
+            new MutationObserver(function(){installCss();send();}).observe(document.body,{attributes:true,attributeFilter:['class','style']});
           }
         })();
     """.trimIndent()
@@ -142,6 +150,8 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.web_view)
         progress = findViewById(R.id.progress)
+        quickMenu = findViewById(R.id.quick_menu)
+        quickMenu.setOnClickListener { showQuickMenu() }
         prefs = AppPrefs(this)
 
         val initialDark = (resources.configuration.uiMode and
@@ -428,6 +438,17 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) {
             webView.setBackgroundColor(color)
         }
+        if (::quickMenu.isInitialized) {
+            val radius = (10 * resources.displayMetrics.density)
+            val iconColor = if (dark) Color.parseColor("#F2F2F2") else Color.parseColor("#303030")
+            val pillColor = if (dark) Color.parseColor("#66000000") else Color.parseColor("#66FFFFFF")
+            quickMenu.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(pillColor)
+                cornerRadii = floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
+            }
+            quickMenu.imageTintList = ColorStateList.valueOf(iconColor)
+        }
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -504,6 +525,23 @@ class MainActivity : AppCompatActivity() {
             lastBackPressAt = now
             Toast.makeText(this, R.string.back_again_to_exit, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun showQuickMenu() {
+        val popup = PopupMenu(this, quickMenu, Gravity.END)
+        popup.menuInflater.inflate(R.menu.menu_quick, popup.menu)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.quick_ua -> showSettings()
+                R.id.quick_browser -> openExternal(currentSiteUrl())
+                R.id.quick_refresh -> webView.reload()
+                R.id.quick_share -> shareCurrentUrl()
+                R.id.quick_about -> showAbout()
+                else -> return@setOnMenuItemClickListener false
+            }
+            true
+        }
+        popup.show()
     }
 
     private fun showSettings() {

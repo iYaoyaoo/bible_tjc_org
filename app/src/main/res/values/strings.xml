@@ -25,6 +25,7 @@
     <string name="http_blocked">The site returned 429/403. If it does not load, long-press the launcher icon and choose “Browser”.</string>
     <string name="https_error">The page could not be loaded securely.</string>
 
+    <string name="quick_menu">More actions</string>
     <string name="shortcut_ua">UA settings</string>
     <string name="shortcut_browser">Browser</string>
     <string name="shortcut_refresh">Refresh</string>
@@ -32,6 +33,6 @@
     <string name="shortcut_about">About</string>
 
     <string name="about_title">About</string>
-    <string name="about_message">eRhema unofficial Android wrapper.\nSite: https://bible.tjc.org/\nVersion: %1$s (%2$d)\n\nLong-press the launcher icon for UA settings, browser, refresh, share, and about.\n\nThis app is not affiliated with the True Jesus Church. Site content and trademarks belong to their respective owners.</string>
+    <string name="about_message">eRhema unofficial Android wrapper.\nSite: https://bible.tjc.org/\nVersion: %1$s (%2$d)\n\nLong-press the launcher icon, or tap the small handle on the right edge, for UA settings, browser, refresh, share, and about.\n\nThis app is not affiliated with the True Jesus Church. Site content and trademarks belong to their respective owners.</string>
     <string name="back_again_to_exit">Press back again to exit.</string>
 </resources>

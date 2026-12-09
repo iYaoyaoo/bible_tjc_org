@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/quick_ua"
+        android:title="@string/shortcut_ua" />
+    <item
+        android:id="@+id/quick_browser"
+        android:title="@string/shortcut_browser" />
+    <item
+        android:id="@+id/quick_refresh"
+        android:title="@string/shortcut_refresh" />
+    <item
+        android:id="@+id/quick_share"
+        android:title="@string/shortcut_share" />
+    <item
+        android:id="@+id/quick_about"
+        android:title="@string/shortcut_about" />
+</menu>
