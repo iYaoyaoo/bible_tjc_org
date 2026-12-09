@@ -10,6 +10,10 @@
         android:id="@+id/quick_refresh"
         android:title="@string/shortcut_refresh" />
     <item
+        android:id="@+id/quick_convert"
+        android:checkable="true"
+        android:title="@string/convert_t2s" />
+    <item
         android:id="@+id/quick_share"
         android:title="@string/shortcut_share" />
     <item

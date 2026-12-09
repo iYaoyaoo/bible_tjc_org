@@ -28,6 +28,12 @@ class AppPrefs(context: Context) {
             prefs.edit().putString(KEY_CUSTOM, value).apply()
         }
 
+    var convertTraditional: Boolean
+        get() = prefs.getBoolean(KEY_CONVERT, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CONVERT, value).apply()
+        }
+
     fun effectiveUa(context: Context): String {
         val custom = customUa.trim()
         return when (uaMode) {
@@ -55,6 +61,7 @@ class AppPrefs(context: Context) {
         private const val PREFS_NAME = "erhema_prefs"
         private const val KEY_MODE = "ua_mode"
         private const val KEY_CUSTOM = "ua_custom"
+        private const val KEY_CONVERT = "convert_traditional"
 
         fun isValidUa(value: String): Boolean {
             if (value.isEmpty() || value.length > 512) return false
