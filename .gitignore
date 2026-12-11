@@ -1,10 +1,14 @@
 # Gradle / build
 .gradle/
+.kotlin/
 build/
 **/build/
 captures/
 .externalNativeBuild/
 .cxx/
+*.hprof
+*.apk
+*.aab
 
 # Local Android configuration
 local.properties
@@ -16,6 +20,16 @@ keystore.properties
 *.b64
 *.p12
 *.pfx
+keystore-password.txt
+
+# iOS (planned; no Xcode project yet)
+ios/build/
+DerivedData/
+*.ipa
+*.xcarchive
+*.mobileprovision
+*.cer
+ExportOptions.local.plist
 
 # IDE / OS
 .idea/

@@ -1,121 +1,137 @@
 # eRhema（非官方 Android 封装）
 
-将 <https://bible.tjc.org/> 封装为最小可用的 Android WebView 壳，并由 GitHub Actions 构建、通过 GitHub Releases 发布 APK。
+把 <https://bible.tjc.org/> 封装成最小可用的 Android WebView 壳，由 GitHub Actions 构建，通过 GitHub Releases 分发 APK。
 
-> 本项目是**非官方**封装，与真耶稣教会无隶属关系。站点内容、名称与商标归其权利人所有；请勿将本应用冒充官方应用公开分发或上架应用商店。仓库默认 private，仅用于自用/内部验证。
+> **非官方项目**：与真耶稣教会及其相关机构无隶属关系。站点内容、名称与商标归其权利人所有。本仓库默认私有，仅用于自用/内部验证；不要把它冒充官方应用分发或上架应用商店。
 
-## 技术范围
+## 当前版本
 
-- 纯 Kotlin + AndroidX，单 Activity + 单主 WebView
-- 不引入 Compose / Capacitor / Cordova / Flutter / React Native
-- `minSdk 26`，`compileSdk 36`，`targetSdk 36`
-- 包名：`io.github.iyaoyaoo.erhema`
-- 主要能力：返回键、外链 Custom Tabs、`window.open` 弹窗、下载、文件选择器、错误页/429 出口、Cookie/生命周期、深色/浅色、safe area、用户可控 User-Agent
-
-## 环境
-
-- JDK 17
-- Android SDK Platform 36、Build-Tools 36.0.0
-- Gradle Wrapper 固定为 8.11.1，AGP 8.10.1，Kotlin 2.1.21
-
-本机没有 JDK/Android SDK 时，可以直接使用 GitHub Actions 构建；本地只装 JDK 用于生成 keystore 也可以。
-
-## 本地构建
-
-```bash
-./gradlew :app:assembleDebug \
-  -PversionName="0.1.0" \
-  -PversionCode=1
-```
-
-Debug APK 输出：
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-## Release 构建与签名
-
-签名材料**不进入仓库**。本地默认路径：
-
-```text
-~/.local/share/erhema/keys/erhema-release.keystore
-~/.local/share/erhema/keys/keystore-password.txt
-```
-
-通过环境变量提供签名信息：
-
-```bash
-export ANDROID_KEYSTORE_PATH="$HOME/.local/share/erhema/keys/erhema-release.keystore"
-export ANDROID_KEYSTORE_PASSWORD="$(cat "$HOME/.local/share/erhema/keys/keystore-password.txt")"
-export ANDROID_KEY_ALIAS="erhema"
-export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
-
-./gradlew :app:assembleRelease :app:bundleRelease \
-  -PversionName="1.0.0" \
-  -PversionCode=10000
-```
-
-签名缺失时不要用 debug 签名替代 release；CI 会在签名校验步骤失败。
-
-## GitHub Actions
-
-工作流：`.github/workflows/android.yml`
-
-- `push` 到 `main` / `pull_request`：构建 debug APK，上传 artifact
-- `push` tag `v*`：构建签名 release APK（并构建 AAB），创建 GitHub Release，附加 APK、AAB、SHA256
-- 手动 `workflow_dispatch`：按当前 ref 构建
-
-Release 需要的 Secrets：
-
-| Secret | 说明 |
+| 项目 | 值 |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | keystore 的 Base64（单行） |
-| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
-| `ANDROID_KEY_ALIAS` | key alias（当前为 `erhema`） |
-| `ANDROID_KEY_PASSWORD` | key 密码 |
+| 最新版本 | **0.2.3**（versionCode `203`，tag `v0.2.3`） |
+| Release | <https://github.com/iYaoyaoo/bible_tjc_org/releases/tag/v0.2.3> |
+| 产物 | `app-release.apk`（约 0.58 MB）、`app-release.aab`、`SHA256SUMS.txt` |
+| 包名 | `io.github.iyaoyaoo.erhema` |
+| 最低系统 | Android 8.0（API 26） |
+| 编译/目标 SDK | 36 / 36 |
 
-配置示例（不要打印密码）：
+Release 页面需要仓库访问权限；没有权限时先按[交接清单](docs/handover.md)向维护者申请。
 
-```bash
-base64 -i "$HOME/.local/share/erhema/keys/erhema-release.keystore" | tr -d '\n' > /tmp/erhema-keystore.b64
-gh secret set ANDROID_KEYSTORE_BASE64 --repo iYaoyaoo/bible_tjc_org < /tmp/erhema-keystore.b64
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo iYaoyaoo/bible_tjc_org < "$HOME/.local/share/erhema/keys/keystore-password.txt"
-gh secret set ANDROID_KEY_ALIAS --repo iYaoyaoo/bible_tjc_org --body "erhema"
-gh secret set ANDROID_KEY_PASSWORD --repo iYaoyaoo/bible_tjc_org < "$HOME/.local/share/erhema/keys/keystore-password.txt"
-rm -f /tmp/erhema-keystore.b64
+## 功能清单
+
+- **站点加载**：冷启动加载 `https://bible.tjc.org/home?lang=zhs`，单 Activity + 单主 WebView。
+- **导航**：系统返回键优先关闭弹窗，其次 `canGoBack()`，最后双击退出；保留 WebView 前进/后退历史，不注入路由。
+- **外链**：`bible.tjc.org` 与 Google 登录相关域名留在 WebView；其他 http/https 外链用 Custom Tabs 打开；`mailto:`/`tel:` 等交给系统。
+- **弹窗**：支持 `window.open` / `target="_blank"`，站内弹窗用第二个 WebView 以全屏 Dialog 承载。
+- **下载**：http/https 走系统 `DownloadManager`，携带 Cookie 与当前 UA；Android 13+ 申请下载通知权限。
+- **上传**：`onShowFileChooser` + SAF 多选文件，不申请存储权限。
+- **错误页与 429**：主框架加载失败显示本地错误页（重试 / 用浏览器打开）；429/403 给出明确浏览器出口；5xx 显示错误页。
+- **edge-to-edge 与安全区**：WebView 铺满窗口，按系统栏与刘海 insets 留白；注入脚本把站点自身的顶部安全区偏移归零，避免重复计算。
+- **站点工具条贴顶**：修正 `header.appbar` 悬浮/透底；header 改为不透明背景并关闭 `backdrop-filter`。
+- **品牌字样隐藏**：隐藏站点内的 `tjc.org`/`truejesus` 链接与“真耶稣教会”等品牌文字；保留 `bible.tjc.org` 站内链接、联系邮箱（`mailto:`）和非品牌正文。
+- **右侧快捷菜单**：页面右侧 22×44dp 半透明把手，含 UA 设置、浏览器、刷新、繁转简、分享、关于；颜色随页面明暗变化。
+- **回到顶部**：页面滚动超过 400px 时淡入，回落到 280px 以下隐藏；点击平滑回顶，带 800ms 兜底逻辑。
+- **繁转简**：默认开启，按 OpenCC 字表逐字转换（8913 对字级映射），跳过输入框、代码块、可编辑区域和 URL；可随时关闭。
+- **UA 设置**：默认（WebView）/ 桌面版 Chrome 预设 / 自定义；持久化，应用后重载，非法输入拒绝，空值回退默认。
+- **主题与状态栏**：读取页面 `body` 背景色亮度，切换状态栏/导航栏图标明暗；跟随站点主题变化。
+- **分享 / 关于 / 桌面快捷方式**：分享当前 URL；关于页显示版本与非官方声明；长按桌面图标提供 UA、浏览器、刷新、分享、关于五个静态快捷方式。
+
+更细的行为、原因与验收口径见[需求文档](docs/requirements.md)。
+
+## 5 分钟快速开始
+
+### 环境要求
+
+- macOS（当前维护环境）或 Windows/Linux
+- JDK 17（当前使用 Temurin 17.0.21.1）
+- Android SDK Platform 36、Build-Tools 36.0.0
+- Gradle 使用仓库自带 Wrapper 8.11.1，无需全局安装
+- AGP 8.10.1、Kotlin 2.1.21（版本已锁定）
+
+当前这台机器的路径：
+
+```text
+JDK:        ~/.local/share/erhema/jdk-17.0.21.1+2/Contents/Home
+Android SDK ~/.local/share/erhema/android-sdk
+gh:         ~/.local/bin/gh
 ```
 
-发版：
+注意：`java`/`adb` 默认不在 `PATH` 中，需要显式导出。
+
+### 构建 Debug APK
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+cd /path/to/bible_tjc_org        # 当前机器：/Users/ctpro/Downloads/bible_tjc_org
+
+export JAVA_HOME="$HOME/.local/share/erhema/jdk-17.0.21.1+2/Contents/Home"
+export PATH="$JAVA_HOME/bin:$HOME/.local/share/erhema/android-sdk/platform-tools:$PATH"
+
+./gradlew :app:assembleDebug \
+  -PversionName="0.2.3-local" \
+  -PversionCode=203
 ```
 
-## 界面与入口
+产物：`app/build/outputs/apk/debug/app-debug.apk`。
 
-- 不显示原生标题栏，WebView 内容直接铺满窗口；状态栏/导航栏使用透明背景并按系统栏 insets 留出安全区。
-- 状态栏图标颜色读取页面实际背景色（含站点 Aa 主题切换）自动切换明暗。
-- 设置与操作入口：**长按桌面应用图标**的静态快捷方式，或点击页面右侧边缘的小半透明把手（三点图标）展开菜单：UA 设置、浏览器、刷新、分享、关于。把手仅占约 22×44dp，颜色随页面明暗变化，不遮挡正文与翻页按钮。
-- 应用名仍为 “eRhema（非官方）”，关于页保留非官方声明，合规标注未移除。
-- 站点 header 的半透明背景在 WebView 中可能因 `backdrop-filter` 不生效而透底；壳层仅注入最小样式覆盖（不透明 `var(--paper)`、关闭 `backdrop-filter`），不改站点其它样式。
-- 壳层已按系统栏 insets 为 WebView 预留安全区，同时将站点自身的 `env(safe-area-inset-top)` 顶部偏移归零，避免状态栏安全区被重复计算导致 `header.appbar` 悬浮在页面中部。
+不传 `-PversionName` / `-PversionCode` 时使用默认值 `0.1.0` / `1`；本地连续安装升级时请保证 `versionCode` 递增。
 
-## User-Agent 设置
+### 从 GitHub Actions 获取构建
 
-长按桌面图标 → “UA 设置”：
+推送到 `main` 或提 PR 会自动构建 debug APK，在对应 workflow run 的 Artifacts 中下载 `android-debug-<run_id>`。
 
-- 默认（WebView）
-- 桌面版 Chrome（预设）
-- 自定义（1–512 字符，可打印 ASCII，禁止 CR/LF/控制字符）
-- 空自定义值回退默认；支持“恢复默认”
+## 文档索引
 
-该开关**仅用于桌面版网站/兼容性**，不是绕过 Vercel 人机校验或 Google 登录限制的手段，也不承诺修改后一定能通过校验或登录。
+| 文档 | 内容 | 适合谁 |
+|---|---|---|
+| [需求文档](docs/requirements.md) | 目标、场景、逐条功能需求与原因、不做清单、验收标准 | 产品/接手开发 |
+| [架构与实现](docs/architecture.md) | 单 Activity + WebView 结构、类职责、注入脚本分段、JS 桥、持久化键、技术约束 | 开发 |
+| [开发环境与构建](docs/development.md) | 当前环境、从零恢复、debug/release 构建、常见故障排查 | 新接手开发 |
+| [发版与 CI](docs/release-ci.md) | workflow、版本映射、四个 Secrets、keystore 备份、tag 发版、回滚、签名冲突 | 维护者/发版人 |
+| [进度与路线图](docs/progress.md) | 按版本/提交列出已完成、当前状态、已知问题、待修正、iOS 计划与待实测项 | 所有人 |
+| [交接清单](docs/handover.md) | 第一天动作、需要索取的凭据、自检步骤、环境差异 | 接手人 |
+| [决策记录（ADR）](docs/adr.md) | 为什么不用 TWA/Capacitor/Flutter、为什么侧载、为什么隐藏品牌、UA 与繁转简的取舍 | 评审/后来者 |
+| [Android 方案规划稿](docs/plan.md) | 2026-12-09 的 v0.2 规划；**历史文档**，与实现不一致处见进度文档 | 历史参考 |
+| [iOS 移植规划](docs/ios-plan.md) | Swift + UIKit + WKWebView 路线、分发、CI、风险与 Spike 清单 | iOS 开发者 |
 
-## 已知限制
+## 目录结构
 
-- 站点由 Vercel 托管并可能启用人机校验；WebView 是否通过需真机验证，失败时长按桌面图标选择“浏览器”。
-- Google 登录在 WebView 中可能返回 `disallowed_useragent`；登录不是 v1 的硬性验收项。
-- 站点“离线下载”等能力能否在 WebView 内完成需实测；本应用不承诺全量离线。
-- 本项目不发布到 Google Play 或国内应用商店。
+```text
+bible_tjc_org/
+├── README.md                     # 入口页（本文件）
+├── docs/                         # 文档
+│   ├── requirements.md
+│   ├── architecture.md
+│   ├── development.md
+│   ├── release-ci.md
+│   ├── progress.md
+│   ├── handover.md
+│   ├── adr.md
+│   ├── plan.md                   # Android 历史规划稿
+│   └── ios-plan.md               # iOS 规划稿
+├── app/
+│   ├── build.gradle.kts          # 版本注入、签名、R8
+│   ├── proguard-rules.pro
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/io/github/iyaoyaoo/erhema/
+│       │   ├── MainActivity.kt   # WebView、注入脚本、导航、下载、弹窗、桥
+│       │   ├── AppPrefs.kt       # UA/繁转简持久化与校验
+│       │   └── SettingsDialog.kt # UA 设置对话框
+│       ├── assets/
+│       │   ├── error.html        # 本地错误页
+│       │   └── t2s.txt           # 繁转简字表（两行等长）
+│       └── res/                  # 布局、菜单、快捷方式、主题、字符串
+├── .github/workflows/android.yml # debug 与 tag release 流水线
+├── gradle/wrapper/               # Gradle 8.11.1 Wrapper
+├── build.gradle.kts              # AGP 8.10.1 / Kotlin 2.1.21
+├── settings.gradle.kts
+└── gradlew / gradlew.bat
+```
+
+## 许可与免责声明
+
+- 本仓库**没有附带开源许可证**。未经维护者书面许可，不得复制、再分发或用于商业用途。
+- 本项目只是第三方 WebView 壳，不拥有站点内容、圣经文本、音频、商标或图标；相关权利归原权利人。
+- 不使用官方包名 `org.tjc.erhema`，不上架 Google Play 或国内应用商店，不公开分发。
+- 站点由第三方托管（Vercel），可能启用人机校验、登录限制或随时改版；本项目不承诺永久兼容、登录可用或离线可用。
+- 使用本应用产生的任何账号、数据、版权或合规风险由使用者自行承担。

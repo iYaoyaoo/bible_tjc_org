@@ -6,6 +6,8 @@
 > 目标仓库：`https://github.com/iYaoyaoo/bible_tjc_org`（private）  
 > 目标产物：GitHub Actions 构建的 APK（必要时 AAB），通过 GitHub Releases 发布。
 >
+> **实施后说明（2026-12-11）：本文是历史规划稿，实际实现已超出/偏离部分规划。** 当前行为以代码、[README](../README.md)、[需求文档](./requirements.md)、[架构与实现](./architecture.md)、[进度与路线图](./progress.md) 为准。已知偏差包括：实现了约 275 行的 `pageFixScript`（顶部修复/品牌隐藏/回顶/繁转简/主题上报），使用了 `addJavascriptInterface` 而非 `WebMessageListener`，本地签名缺失时不会 fail-fast，UA 入口改为右侧把手 + 桌面快捷方式，繁转简默认开启。完整“待修正”清单见[进度文档 3.3](./progress.md#33-文档与代码不一致待修正)。
+>
 > **变更记录：**
 > - **v0.2（2026-12-09）**：新增“用户可控 User-Agent 设置”作为 v1 功能（3.3.10）；把原先的“不伪造 UA”修订为“默认不自动伪装 UA、不把 UA 修改作为绕过 Vercel/登录限制的手段”；补充 2026-12-09 站点复核；同步更新范围、关键技术点、风险表、自省清单、门禁与第 7 节提示词。
 > - **v0.1（2026-12-09）**：初版规划。
