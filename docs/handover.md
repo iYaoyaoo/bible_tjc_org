@@ -1,6 +1,7 @@
 # 交接清单
 
 > 目标：接手人拿到仓库与凭据后，能在第一天独立构建、验证、发版。  
+> 先读[协作与文档同步规范](../AGENTS.md)：任何代码/配置/行为改动都必须同步更新文档与[项目日志](./changelog.md)。  
 > 关联文档：[README](../README.md) · [开发环境](./development.md) · [发版与 CI](./release-ci.md) · [进度与路线图](./progress.md)
 
 ## 1. 第一天要做什么
@@ -24,8 +25,9 @@
 4. [开发环境](./development.md)：本机路径、从零恢复、故障排查。
 5. [发版与 CI](./release-ci.md)：tag、Secrets、回滚、签名冲突。
 6. [进度与路线图](./progress.md)：已完成、已知问题、待修正。
-7. [决策记录](./adr.md)：关键取舍与理由。
-8. [iOS 规划](./ios-plan.md)：如果接手 iOS。
+7. [项目日志](./changelog.md)：逐提交/逐版本变更、发版产物与验证记录。
+8. [决策记录](./adr.md)：关键取舍与理由。
+9. [iOS 规划](./ios-plan.md)：如果接手 iOS。
 
 ### 1.3 恢复环境并构建
 
@@ -40,7 +42,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-t
 chmod +x gradlew
 java -version
 ./gradlew --version
-./gradlew :app:assembleDebug -PversionName="0.2.3-local" -PversionCode=203
+./gradlew :app:assembleDebug -PversionName="0.2.4-local" -PversionCode=204
 ```
 
 如果路径不存在，按[开发环境](./development.md)从零安装 JDK/SDK。
@@ -50,15 +52,15 @@ java -version
 ```bash
 gh run list --repo iYaoyaoo/bible_tjc_org --limit 5
 gh release list --repo iYaoyaoo/bible_tjc_org
-gh release view v0.2.3 --repo iYaoyaoo/bible_tjc_org
+gh release view v0.2.4 --repo iYaoyaoo/bible_tjc_org
 
 mkdir -p /tmp/erhema-check && cd /tmp/erhema-check
-gh release download v0.2.3 --repo iYaoyaoo/bible_tjc_org
+gh release download v0.2.4 --repo iYaoyaoo/bible_tjc_org
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
 - [ ] 最近一次 `main` debug run 成功。
-- [ ] `v0.2.3` Release 存在，含 APK/AAB/SHA256。
+- [ ] `v0.2.4` Release 存在，含 APK/AAB/SHA256。
 - [ ] SHA256 校验通过。
 
 ### 1.5 装机验证
@@ -115,7 +117,7 @@ git tag -l
 git describe --tags
 ```
 
-预期：HEAD 在 `main`，最新 tag 为 `v0.2.3`，提交历史包含 `55cf402`、`aec4ee0`、`cbb629c`、`b9e8686`、`8b35aeb`、`15591b3`、`3fcf050`、`a64afee`。
+预期：HEAD 在 `main`，最新 tag 为 `v0.2.4`，提交历史包含 `55cf402`、`aec4ee0`、`cbb629c`、`b9e8686`、`8b35aeb`、`15591b3`、`3fcf050`、`a64afee`、`8bf3f7d`、`5a02262` 以及 `v0.2.4` tag 提交。
 
 ### 3.2 构建
 
@@ -134,7 +136,7 @@ export ANDROID_KEYSTORE_PASSWORD="$(cat "$HOME/.local/share/erhema/keys/keystore
 export ANDROID_KEY_ALIAS="erhema"
 export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
 
-./gradlew :app:assembleRelease -PversionName="0.2.3" -PversionCode=203
+./gradlew :app:assembleRelease -PversionName="0.2.4" -PversionCode=204
 "$HOME/.local/share/erhema/android-sdk/build-tools/36.0.0/apksigner" \
   verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
@@ -158,10 +160,10 @@ gh secret list --repo iYaoyaoo/bible_tjc_org
 
 ### 3.5 Release
 
-- [ ] `gh release view v0.2.3` 能看到 APK/AAB/SHA256。
+- [ ] `gh release view v0.2.4` 能看到 APK/AAB/SHA256。
 - [ ] 下载后 SHA256 与 `SHA256SUMS.txt` 一致。
 - [ ] APK 可安装、能打开站点。
-- [ ] 关于页版本号显示 `0.2.3 (203)`。
+- [ ] 关于页版本号显示 `0.2.4 (204)`。
 
 ### 3.6 仓库卫生
 
@@ -224,4 +226,4 @@ git ls-files | grep -E 'keystore|\.jks|\.b64|local\.properties|password' || echo
 - [ ] 能独立回滚/发 patch 版本。
 - [ ] keystore 有至少两份离线备份，且接手人知道位置。
 - [ ] 知道哪些问题是站点限制（429/Google 登录/离线），哪些是壳的实现限制。
-- [ ] 知道文档与代码不一致处在[进度文档 3.3](./progress.md#33-文档与代码不一致待修正)。
+- [ ] 知道文档与代码不一致处在[进度文档 3.3](./progress.md#33-文档与代码不一致处理状态)。

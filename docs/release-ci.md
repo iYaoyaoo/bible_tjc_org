@@ -1,7 +1,7 @@
 # 发版与 CI
 
-> 对应代码：`main` @ `a64afee`（tag `v0.2.3`）  
-> 关联文档：[README](../README.md) · [开发环境](./development.md) · [交接清单](./handover.md) · [进度与路线图](./progress.md)
+> 对应代码：`main`（v0.2.4 发版提交）  
+> 关联文档：[README](../README.md) · [开发环境](./development.md) · [交接清单](./handover.md) · [进度与路线图](./progress.md) · [项目日志](./changelog.md) · [协作规范](../AGENTS.md)
 
 ## 1. Workflow 概览
 
@@ -72,6 +72,7 @@ versionCode:  X * 10000 + Y * 100 + Z
 | `v0.2.1` | `0.2.1` | `201` |
 | `v0.2.2` | `0.2.2` | `202` |
 | `v0.2.3` | `0.2.3` | `203` |
+| `v0.2.4` | `0.2.4` | `204` |
 | `v1.0.0` | `1.0.0` | `10000` |
 | `v0.2.3-rc1` | `0.2.3-rc1` | `203`（与稳定版相同，不要这样发） |
 
@@ -183,6 +184,7 @@ keytool -list -keystore ~/.local/share/erhema/keys/erhema-release.keystore \
 - [ ] 目标 tag 不存在：`git tag -l vX.Y.Z`、`gh release view vX.Y.Z` 均应无结果。
 - [ ] Release Secrets 四个都在：`gh secret list`。
 - [ ] 关于页/README/进度文档的版本信息已更新（如果本次改动涉及）。
+- [ ] [项目日志](./changelog.md)的“未发布”条目已与实际提交核对。
 - [ ] 没有提交 keystore、密码、`local.properties`、构建产物。
 
 ### 5.2 打 tag 并推送
@@ -194,8 +196,8 @@ git checkout main
 git pull --ff-only
 git status
 
-git tag -a v0.2.4 -m "eRhema 0.2.4"
-git push origin v0.2.4
+git tag -a v0.2.5 -m "eRhema 0.2.5"
+git push origin v0.2.5
 ```
 
 > tag 一旦推送就不要移动或删除；发版失败时修代码后打新 patch tag。
@@ -219,10 +221,10 @@ release job 的关键日志：
 ### 5.4 校验 Release
 
 ```bash
-gh release view v0.2.4 --repo iYaoyaoo/bible_tjc_org
+gh release view v0.2.5 --repo iYaoyaoo/bible_tjc_org
 
 mkdir -p /tmp/erhema-release && cd /tmp/erhema-release
-gh release download v0.2.4 --repo iYaoyaoo/bible_tjc_org
+gh release download v0.2.5 --repo iYaoyaoo/bible_tjc_org
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
@@ -239,6 +241,7 @@ adb install -r app-release.apk
 - 确认 Release 不是 draft/prerelease（除非明确要预发布）。
 - 更新 README 的“当前版本”和 Release 链接。
 - 在[进度文档](./progress.md)记录版本、commit、已知问题。
+- 在[项目日志](./changelog.md)归档本次版本：tag、目标提交、`versionCode`、产物、SHA256、CI 与验证结果。
 - 通知使用者：签名未变可覆盖安装；debug 版需先卸载。
 
 ## 6. 回滚

@@ -1,6 +1,6 @@
 # 架构与实现：eRhema 非官方 Android 封装
 
-> 对应代码：`main`（v0.2.3 之后的脚本抽取/文档一致性提交）
+> 对应代码：`main`（v0.2.4 发版提交；v0.2.3 之后的脚本抽取/文档一致性）
 >
 > 关联文档：[需求文档](./requirements.md) · [开发环境](./development.md) · [发版与 CI](./release-ci.md) · [进度与路线图](./progress.md)
 

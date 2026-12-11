@@ -1,6 +1,6 @@
 # 开发环境与构建
 
-> 对应代码：`main` @ `a64afee`（tag `v0.2.3`）  
+> 对应代码：`main`（v0.2.4 发版提交）  
 > 关联文档：[README](../README.md) · [架构与实现](./architecture.md) · [发版与 CI](./release-ci.md) · [交接清单](./handover.md)
 
 ## 1. 当前维护环境（已实测）
@@ -98,7 +98,7 @@ git clone https://github.com/iYaoyaoo/bible_tjc_org.git
 cd bible_tjc_org
 chmod +x gradlew
 ./gradlew --version
-./gradlew :app:assembleDebug -PversionName="0.2.3-local" -PversionCode=203
+./gradlew :app:assembleDebug -PversionName="0.2.4-local" -PversionCode=204
 ```
 
 产物：
@@ -130,8 +130,8 @@ export JAVA_HOME="$HOME/.local/share/erhema/jdk-17.0.21.1+2/Contents/Home"
 export PATH="$JAVA_HOME/bin:$HOME/.local/share/erhema/android-sdk/platform-tools:$PATH"
 
 ./gradlew :app:assembleDebug \
-  -PversionName="0.2.3-local" \
-  -PversionCode=203
+  -PversionName="0.2.4-local" \
+  -PversionCode=204
 ```
 
 - 不混淆、不裁剪资源。
@@ -159,8 +159,8 @@ export ANDROID_KEY_ALIAS="erhema"
 export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
 
 ./gradlew :app:assembleRelease :app:bundleRelease \
-  -PversionName="0.2.3" \
-  -PversionCode=203
+  -PversionName="0.2.4" \
+  -PversionCode=204
 ```
 
 产物：
@@ -188,7 +188,7 @@ app/build/outputs/mapping/release/mapping.txt
 ./gradlew :app:assembleDebug --stacktrace --info   # 完整日志
 ./gradlew :app:lintDebug                            # 本地 lint
 ./gradlew :app:clean                                # 清理
-./gradlew :app:assembleRelease -PversionName=0.2.3 -PversionCode=203
+./gradlew :app:assembleRelease -PversionName=0.2.4 -PversionCode=204
 ```
 
 ### 3.4 Android Studio（可选）

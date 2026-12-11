@@ -8,14 +8,16 @@
 
 | 项目 | 值 |
 |---|---|
-| 最新版本 | **0.2.3**（versionCode `203`，tag `v0.2.3`） |
-| Release | <https://github.com/iYaoyaoo/bible_tjc_org/releases/tag/v0.2.3> |
+| 最新版本 | **0.2.4**（versionCode `204`，tag `v0.2.4`） |
+| Release | <https://github.com/iYaoyaoo/bible_tjc_org/releases/tag/v0.2.4> |
 | 产物 | `app-release.apk`（约 0.58 MB）、`app-release.aab`、`SHA256SUMS.txt` |
 | 包名 | `io.github.iyaoyaoo.erhema` |
 | 最低系统 | Android 8.0（API 26） |
 | 编译/目标 SDK | 36 / 36 |
 
 Release 页面需要仓库访问权限；没有权限时先按[交接清单](docs/handover.md)向维护者申请。
+
+逐提交的完整变更、发版产物与验证记录见[项目日志](docs/changelog.md)。
 
 ## 功能清单
 
@@ -67,8 +69,8 @@ export JAVA_HOME="$HOME/.local/share/erhema/jdk-17.0.21.1+2/Contents/Home"
 export PATH="$JAVA_HOME/bin:$HOME/.local/share/erhema/android-sdk/platform-tools:$PATH"
 
 ./gradlew :app:assembleDebug \
-  -PversionName="0.2.3-local" \
-  -PversionCode=203
+  -PversionName="0.2.4-local" \
+  -PversionCode=204
 ```
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`。
@@ -79,15 +81,25 @@ export PATH="$JAVA_HOME/bin:$HOME/.local/share/erhema/android-sdk/platform-tools
 
 推送到 `main` 或提 PR 会自动构建 debug APK，在对应 workflow run 的 Artifacts 中下载 `android-debug-<run_id>`。
 
+## 协作与文档同步
+
+所有维护者与自动化会话必须遵守[协作与文档同步规范](AGENTS.md)：
+
+- 代码、配置、构建、CI 或行为改动，必须在同一次提交中同步更新相关文档与[项目日志](docs/changelog.md)。
+- 文档以当前仓库事实为准；发现过时内容直接修正或覆盖，不在末尾追加造成新旧说法并存。
+- 发版按[发版与 CI](docs/release-ci.md)执行，发版后在项目日志补记 CI、Release、SHA256 与验证结果。
+
 ## 文档索引
 
 | 文档 | 内容 | 适合谁 |
 |---|---|---|
+| [协作与文档同步规范](AGENTS.md) | 改动即同步文档与日志；过时内容就地修正；发版与验证要求 | 所有人/所有会话 |
 | [需求文档](docs/requirements.md) | 目标、场景、逐条功能需求与原因、不做清单、验收标准 | 产品/接手开发 |
 | [架构与实现](docs/architecture.md) | 单 Activity + WebView 结构、类职责、注入脚本分段、JS 桥、持久化键、技术约束 | 开发 |
 | [开发环境与构建](docs/development.md) | 当前环境、从零恢复、debug/release 构建、常见故障排查 | 新接手开发 |
 | [发版与 CI](docs/release-ci.md) | workflow、版本映射、四个 Secrets、keystore 备份、tag 发版、回滚、签名冲突 | 维护者/发版人 |
 | [进度与路线图](docs/progress.md) | 按版本/提交列出已完成、当前状态、已知问题、待修正、iOS 计划与待实测项 | 所有人 |
+| [项目日志](docs/changelog.md) | 逐提交/逐版本记录全部变更、发版产物、验证结果与日志维护约定 | 所有人/维护者 |
 | [交接清单](docs/handover.md) | 第一天动作、需要索取的凭据、自检步骤、环境差异 | 接手人 |
 | [决策记录（ADR）](docs/adr.md) | 为什么不用 TWA/Capacitor/Flutter、为什么侧载、为什么隐藏品牌、UA 与繁转简的取舍 | 评审/后来者 |
 | [Android 方案规划稿](docs/plan.md) | 2026-12-09 的 v0.2 规划；**历史文档**，与实现不一致处见进度文档 | 历史参考 |
@@ -98,12 +110,14 @@ export PATH="$JAVA_HOME/bin:$HOME/.local/share/erhema/android-sdk/platform-tools
 ```text
 bible_tjc_org/
 ├── README.md                     # 入口页（本文件）
+├── AGENTS.md                     # 协作与文档同步规范
 ├── docs/                         # 文档
 │   ├── requirements.md
 │   ├── architecture.md
 │   ├── development.md
 │   ├── release-ci.md
 │   ├── progress.md
+│   ├── changelog.md              # 项目日志：逐提交/逐版本变更与验证
 │   ├── handover.md
 │   ├── adr.md
 │   ├── plan.md                   # Android 历史规划稿

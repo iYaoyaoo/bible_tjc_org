@@ -1,7 +1,7 @@
 # 需求文档：eRhema 非官方 Android 封装
 
 > 状态：v0.2.3 已实现需求基线  
-> 对应代码：`main` @ `a64afee`（tag `v0.2.3`）  
+> 对应代码：需求基线 `a64afee`（tag `v0.2.3`）；当前 HEAD `v0.2.4` 发版提交（脚本外置/文档整理，无需求变化）  
 > 关联文档：[README](../README.md) · [架构与实现](./architecture.md) · [进度与路线图](./progress.md) · [历史规划稿](./plan.md)
 
 ## 1. 目标

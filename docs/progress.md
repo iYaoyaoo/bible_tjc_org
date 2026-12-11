@@ -1,20 +1,20 @@
 # 进度与路线图
 
-> 当前基线：`main`（`v0.2.3` 之后：`page-fix.js` 抽取 + 文档一致性），最后核对 2026-12-11
+> 当前基线：`main`（`v0.2.4` 发版：项目日志、文档同步规范、`page-fix.js` 抽取 + 文档一致性），最后核对 2026-12-11
 >
-> 关联文档：[需求文档](./requirements.md) · [架构与实现](./architecture.md) · [发版与 CI](./release-ci.md) · [iOS 规划](./ios-plan.md)
+> 关联文档：[项目日志](./changelog.md) · [需求文档](./requirements.md) · [架构与实现](./architecture.md) · [发版与 CI](./release-ci.md) · [iOS 规划](./ios-plan.md)
 
 ## 1. 当前状态
 
 | 项目 | 状态 |
 |---|---|
-| Android 版本 | `0.2.3`（versionCode `203`） |
-| 最新 tag | `v0.2.3` → `a64afee` |
-| 最新 Release | `eRhema 0.2.3`，含 `app-release.apk`（约 0.58 MB）、`app-release.aab`（约 0.99 MB）、`SHA256SUMS.txt` |
-| CI | `main` debug 与 tag release 均通过（最后记录：2026-12-11） |
-| 本地构建 | 2026-12-11 实测：debug 33s、signed release 41s，`apksigner verify` 通过 |
-| 已发布版本 | `v0.2.1`、`v0.2.2`、`v0.2.3` |
-| 代码规模 | `MainActivity.kt` 约 720 行；`assets/page-fix.js` 275 行；3 个 Kotlin 文件；无测试代码 |
+| Android 版本 | `0.2.4`（versionCode `204`） |
+| 最新 tag | `v0.2.4` → 本次发版提交（hash 发版后补记） |
+| 最新 Release | `eRhema 0.2.4`，含 `app-release.apk`（约 590 KB）、`app-release.aab`（约 1.0 MB）、`SHA256SUMS.txt` |
+| CI | `v0.2.4` 发版中，结果见 Actions；此前 `main` debug 与 tag release 均通过（2026-12-11） |
+| 本地构建 | 2026-12-11 实测：v0.2.4 debug 14s、signed release 34s，`apksigner verify` 通过 |
+| 已发布版本 | `v0.2.1`、`v0.2.2`、`v0.2.3`、`v0.2.4` |
+| 代码规模 | `MainActivity.kt` 约 720 行；`assets/page-fix.js` 274 行；3 个 Kotlin 文件；无测试代码 |
 | 分发 | GitHub Releases（私有），侧载；不上架商店 |
 
 ## 2. 已完成（按版本与提交）
@@ -32,9 +32,12 @@
 | — | `15591b3` | 淡入淡出的回到顶部按钮；`ErhemaScroll` 桥；滚动监听 |
 | — | `3fcf050` | OpenCC 字表繁转简；默认开启；开关；输入/代码/URL 跳过 |
 | **v0.2.3** | `a64afee` | 移除按 `lang` 判断简体的前置条件，改为按实际字符转换，修复“声明简体但正文繁体”页面不转换 |
-| — | 本次提交 | 修复脚本外置为 `assets/page-fix.js`；文档一致性；字表计数统一为 2,971 对 |
+| — | `8bf3f7d` | 整理 v0.2.3 交接文档：重写 README，新增需求/架构/开发/发版/进度/交接/ADR/iOS 规划，补充 `.gitignore` |
+| — | `5a02262` | 修复脚本外置为 `assets/page-fix.js`；文档一致性；字表计数统一为 2,971 对 |
+| **v0.2.4** | 本次文档提交 | 新增项目日志与文档同步规范；README/进度/交接/发版文档一致性；tag 发版 |
 
-> `v0.2.3` 包含 `15591b3`、`3fcf050`、`a64afee` 三个提交。`v0.2.1` 包含 `aec4ee0`、`cbb629c`、`b9e8686`。
+> 逐提交明细、发版产物与验证证据见[项目日志](./changelog.md)。
+> `v0.2.3` 包含 `15591b3`、`3fcf050`、`a64afee` 三个提交。`v0.2.1` 包含 `aec4ee0`、`cbb629c`、`b9e8686`。`v0.2.4` 包含 `8bf3f7d`、`5a02262` 与本次文档提交。
 
 ### 2.2 功能完成度
 
@@ -180,3 +183,5 @@
 - [ ] CI release
 - [ ] 真机安装/核心路径
 ```
+
+发版后同步：更新 README“当前版本”、本文件当前状态，并把[项目日志](./changelog.md)的“未发布”条目移入对应版本段。
