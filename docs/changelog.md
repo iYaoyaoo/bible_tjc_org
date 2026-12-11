@@ -26,14 +26,14 @@
 | v0.2.1 | `v0.2.1` | `b9e8686` | 2026-12-09 | `201` | appbar 修复的 CSP 内联兜底 |
 | v0.2.2 | `v0.2.2` | `8b35aeb` | 2026-12-09 | `202` | 隐藏教会品牌字样 |
 | v0.2.3 | `v0.2.3` | `a64afee` | 2026-12-09 | `203` | 繁转简按实际字符转换 |
-| v0.2.4 | `v0.2.4` | 本次发版提交（tag 指向） | 2026-12-11 | `204` | 项目日志、文档同步规范、v0.2.3 后的文档/脚本整理 |
+| v0.2.4 | `v0.2.4` | `8ce9df1` | 2026-12-11 | `204` | 项目日志、文档同步规范、v0.2.3 后的文档/脚本整理 |
 | v0.2.3 之后 | — | `8bf3f7d`、`5a02262` | 2026-12-11 | 未发版 | 文档体系整理、修复脚本外置 |
 
 版本号映射规则以[发版与 CI 第 2 节](./release-ci.md#2-版本号映射规则)为准：`versionCode = X * 10000 + Y * 100 + Z`。
 
 ## 3. 未发布
 
-> 当前无未归档改动。v0.2.4 的发版内容已归档到第 4.2 节与第 5.4 节；CI/Release 验证在发版完成后补记。
+> 当前无未归档改动。v0.2.4 的发版内容与 CI/Release 验证已归档到第 4.2 节与第 5.4 节。
 
 ## 4. 变更索引与时间线
 
@@ -170,9 +170,9 @@
 - 规模：10 个文件，+377 / -351。
 - 验证：重构不改变程序行为；本提交未新增构建/真机记录。2026-12-11 的本地构建记录见第 6 节。
 
-##### v0.2.4 发版提交 · `docs: 归档项目日志并固化文档同步规范`
+##### `8ce9df1` · `docs: 归档项目日志并固化文档同步规范`
 
-- 时间：2026-12-11（具体时间见 `git show`）。
+- 时间：2026-12-11 16:40:45 +08:00。
 - 版本：tag `v0.2.4` 指向本提交。
 - 变更：
   - 新增 `AGENTS.md`，固化“改动即同步文档/日志、过时内容就地修正”的强制规则。
@@ -181,8 +181,8 @@
   - 修正进度时间线提交号、`page-fix.js` 行数、交接清单锚点与代码基线。
 - 影响：`AGENTS.md`、`README.md`、`docs/`。
 - 发版：`v0.2.4`，`versionCode` 204；本地归档 APK 约 590 KB、AAB 约 1.0 MB；APK SHA256 见 5.4。
-- 验证：本地 debug 与 signed release 构建通过，`apksigner verify` 通过；CI/Release 结果发版后补记。
-- 提交：`v0.2.4` tag 指向的提交（hash 发版后补记）。
+- 验证：本地 debug 与 signed release 构建通过，`apksigner verify` 通过；CI release 48747056613 与 main debug 48747056984 均通过。
+- 提交：`8ce9df1`。
 
 ## 5. 发布记录
 
@@ -232,13 +232,16 @@
 | 项目 | 值 |
 |---|---|
 | tag | `v0.2.4` |
-| tag 时间 | 2026-12-11（见 `git tag`） |
-| 目标提交 | `v0.2.4` tag 指向的提交（hash 发版后补记） |
+| tag 时间 | 2026-12-11 16:40:58 +08:00 |
+| 目标提交 | `8ce9df1` |
 | versionName / versionCode | `0.2.4` / `204` |
 | 本地产物 | `app-release.apk` 约 590 KB（604,454 字节）、`app-release.aab` 约 1.0 MB（1,034,820 字节）、`SHA256SUMS.txt` |
-| APK SHA256 | `9d7500345e450bda53ee17585c18697a14c059278153bdff28c20703ee03ae72` |
+| 本地 APK SHA256 | `9d7500345e450bda53ee17585c18697a14c059278153bdff28c20703ee03ae72` |
+| Release APK SHA256 | `fed205e20f6e2acebaa9953f5f3ddda87726bd08c7671f635cd0ead25e30a9de` |
+| Release AAB SHA256 | `a2ba2ca069d5ddf8f35d22457d6fe20ae72a5b332d5a143c8eb1b356c2bedf7c` |
 | Release | <https://github.com/iYaoyaoo/bible_tjc_org/releases/tag/v0.2.4> |
-| 验证 | 本地 debug/release 构建与 `apksigner verify` 通过；CI/Release 结果发版后补记 |
+| Release 发布时间 | 2026-12-11 16:42:40 +08:00 |
+| 验证 | 本地 debug/release 构建与 `apksigner verify` 通过；Release 资产已下载并核对 SHA256；Release APK versionName `0.2.4` / versionCode `204`，签名证书 SHA-256 `6087c3de...` |
 
 ## 6. 验证与证据
 
@@ -249,15 +252,15 @@
 | 2026-12-11 | 本地 signed release 构建 | 通过，约 41 秒；`apksigner verify` 通过 | [进度与路线图](./progress.md)、[开发环境与构建](./development.md) |
 | 2026-12-11 | `v0.2.4` 本地 debug 构建 | 通过，约 14 秒 | `./gradlew :app:assembleDebug -PversionName=0.2.4-local -PversionCode=204` |
 | 2026-12-11 | `v0.2.4` 本地 signed release 构建 | 通过，约 34 秒；`apksigner verify` 通过；versionName `0.2.4` / versionCode `204` | `assembleRelease`、`bundleRelease`、`apkanalyzer` |
-| 2026-12-11 | CI | `main` debug 与 tag release 均通过（最后记录） | [进度与路线图](./progress.md)；未保存 run ID，复核用 `gh run list` |
+| 2026-12-11 | CI（v0.2.4） | release `48747056613` 与 main debug `48747056984` 均成功 | [run 48747056613](https://github.com/iYaoyaoo/bible_tjc_org/actions/runs/48747056613)、[run 48747056984](https://github.com/iYaoyaoo/bible_tjc_org/actions/runs/48747056984) |
+| 2026-12-11 | v0.2.4 Release 资产 | APK/AAB/SHA256 下载成功；APK SHA256 与 `SHA256SUMS.txt` 一致；签名与版本核对通过 | [Release v0.2.4](https://github.com/iYaoyaoo/bible_tjc_org/releases/tag/v0.2.4) |
 | 未记录 | 真机核心路径 | 待补：429、Google 登录、音频、下载、弹窗、安全区、主题矩阵 | [进度与路线图 3.3](./progress.md#33-文档与代码不一致处理状态)、[交接清单 1.5](./handover.md#15-装机验证) |
 
 补充说明：
 
 - 项目目前没有单元测试或仪器测试，回归依赖构建加真机手工验收。
 - `build-output/` 不入库，新克隆仓库只能通过 GitHub Release 资产核对发布产物；本地 SHA256 仅用于本机归档。
-- CI 的精确 run ID、Release 资产的 SHA256 未写入仓库；需要时用 `gh run list`、`gh release view` 现场复核。
-- v0.2.4 的 CI/Release 结果在发版完成后补记；补记前不写成已通过。
+- v0.2.4 的 CI run ID 与 Release 资产 SHA256 已写入 5.4 / 6；v0.2.1–v0.2.3 的 run ID 未持久化，需要时用 `gh run list` 现场复核。
 
 ## 7. 文档职责与同步矩阵
 
@@ -351,5 +354,5 @@ git status --short
 - 无自动化测试；没有单元测试、仪器测试或 `page-fix.js` 的 JS 测试。
 - 真机验证记录未入库；429、Google 登录、音频、下载、弹窗、安全区、主题矩阵仍是待补项。
 - `build-output/` 被忽略，历史产物的 SHA256 不能从新克隆仓库直接复核。
-- CI run ID 与 Release 资产校验值未持久化到仓库。
+- v0.2.1–v0.2.3 的 CI run ID 与 Release 资产校验值未持久化到仓库；v0.2.4 已补记。
 - `v0.1.0` 只是基线称呼，没有对应 tag 或 Release。

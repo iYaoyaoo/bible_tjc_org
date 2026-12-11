@@ -117,7 +117,7 @@ git tag -l
 git describe --tags
 ```
 
-预期：HEAD 在 `main`，最新 tag 为 `v0.2.4`，提交历史包含 `55cf402`、`aec4ee0`、`cbb629c`、`b9e8686`、`8b35aeb`、`15591b3`、`3fcf050`、`a64afee`、`8bf3f7d`、`5a02262` 以及 `v0.2.4` tag 提交。
+预期：HEAD 在 `main`，最新 tag 为 `v0.2.4`，提交历史包含 `55cf402`、`aec4ee0`、`cbb629c`、`b9e8686`、`8b35aeb`、`15591b3`、`3fcf050`、`a64afee`、`8bf3f7d`、`5a02262`、`8ce9df1`。
 
 ### 3.2 构建
 
