@@ -1,6 +1,7 @@
 # 进度与路线图
 
-> 当前基线：`main` @ `a64afee`（tag `v0.2.3`），最后核对 2026-12-11  
+> 当前基线：`main`（`v0.2.3` 之后：`page-fix.js` 抽取 + 文档一致性），最后核对 2026-12-11
+>
 > 关联文档：[需求文档](./requirements.md) · [架构与实现](./architecture.md) · [发版与 CI](./release-ci.md) · [iOS 规划](./ios-plan.md)
 
 ## 1. 当前状态
@@ -10,10 +11,10 @@
 | Android 版本 | `0.2.3`（versionCode `203`） |
 | 最新 tag | `v0.2.3` → `a64afee` |
 | 最新 Release | `eRhema 0.2.3`，含 `app-release.apk`（约 0.58 MB）、`app-release.aab`（约 0.99 MB）、`SHA256SUMS.txt` |
-| CI | `main` debug 与 tag release 均通过（最后记录：2026-12-09） |
+| CI | `main` debug 与 tag release 均通过（最后记录：2026-12-11） |
 | 本地构建 | 2026-12-11 实测：debug 33s、signed release 41s，`apksigner verify` 通过 |
 | 已发布版本 | `v0.2.1`、`v0.2.2`、`v0.2.3` |
-| 代码规模 | `MainActivity.kt` 990 行；3 个 Kotlin 文件；无测试代码 |
+| 代码规模 | `MainActivity.kt` 约 720 行；`assets/page-fix.js` 275 行；3 个 Kotlin 文件；无测试代码 |
 | 分发 | GitHub Releases（私有），侧载；不上架商店 |
 
 ## 2. 已完成（按版本与提交）
@@ -31,6 +32,7 @@
 | — | `15591b3` | 淡入淡出的回到顶部按钮；`ErhemaScroll` 桥；滚动监听 |
 | — | `3fcf050` | OpenCC 字表繁转简；默认开启；开关；输入/代码/URL 跳过 |
 | **v0.2.3** | `a64afee` | 移除按 `lang` 判断简体的前置条件，改为按实际字符转换，修复“声明简体但正文繁体”页面不转换 |
+| — | 本次提交 | 修复脚本外置为 `assets/page-fix.js`；文档一致性；字表计数统一为 2,971 对 |
 
 > `v0.2.3` 包含 `15591b3`、`3fcf050`、`a64afee` 三个提交。`v0.2.1` 包含 `aec4ee0`、`cbb629c`、`b9e8686`。
 
@@ -50,7 +52,7 @@
 | 品牌隐藏 | 完成 | DOM 文本 + 链接；best-effort |
 | 右侧快捷菜单 | 完成 | 6 项 |
 | 回到顶部 | 完成 | 280/400 滞回 + 平滑滚动兜底 |
-| 繁转简 | 完成 | 8913 对；默认开；可关 |
+| 繁转简 | 完成 | 2,971 对（两行各 8,913 字节）；默认开；可关 |
 | UA 设置 | 完成 | 默认/桌面 Chrome/自定义；持久化 |
 | 主题/状态栏 | 完成 | 页面背景色驱动 |
 | 分享/关于/桌面快捷方式 | 完成 | 5 个静态快捷方式 |
@@ -84,24 +86,23 @@
 - **无自动化测试**：没有单元测试/仪器测试，回归依赖构建 + 真机手工验收。
 - **分享只分享 URL**：不复制站点导出/图片/笔记能力。
 
-### 3.3 文档与代码不一致（待修正）
+### 3.3 文档与代码不一致（处理状态）
 
 以下以代码与 git 历史为准；**不要为了迎合旧文档改功能代码**。
 
-| # | 文档位置 | 文档说法 | 代码事实 | 建议 |
+| # | 文档位置 | 原说法 | 代码事实 | 处理/状态 |
 |---|---|---|---|---|
-| 1 | [plan.md 3.1/3.3.1](./plan.md) | “不注入大段 JS”“不注入 JS” | `pageFixScript` 约 275 行，`onPageFinished` 注入；包含顶部修复、品牌隐藏、回顶、繁转简、主题 | 标注 plan.md 为历史规划；以 architecture.md 为准 |
-| 2 | [plan.md 3.3.7](./plan.md) | “不注入 CSS、不替换字体” | 注入 `<style>` 与内联样式（html padding、header appbar、品牌链接） | 同上 |
-| 3 | [plan.md 3.3.8](./plan.md) | “不注册 `@JavascriptInterface`，用 `WebMessageListener`” | 使用 `addJavascriptInterface` + host 校验 | 记录为安全风险；后续改造用 `addWebMessageListener` |
-| 4 | [plan.md 3.4/4.4](./plan.md) | 签名缺失时 release 快速失败 | `signingConfigs.release` 条件创建，缺失时产出 unsigned APK | 发版文档已明确人工校验；如要代码层 fail-fast 需单独改动 |
-| 5 | [plan.md 3.3.10](./plan.md) | UA 入口“主界面右上角菜单” | 实际是右侧边缘把手 + 桌面快捷方式；无原生 Toolbar | requirements/README 已按实现说明；plan 保留历史 |
-| 6 | [plan.md 3.2](./plan.md) | 规划 `menu_main.xml` | 已删除，实际为 `menu_quick.xml` | 历史文档，保留 |
-| 7 | [ios-plan.md 1.1](./ios-plan.md) | 繁转简“2971 对字级映射” | `t2s.txt` 两行各 8913 字符 | **已修正**为 8913（2026-12-11） |
-| 8 | [ios-plan.md 5.4](./ios-plan.md) | 把 `pageFixScript` 抽成 `page-fix.js` 复用 | 目前仍内联在 `MainActivity.kt`，尚未抽出 | iOS 实施时再抽；先记录 |
-| 9 | [plan.md 3.6](./plan.md) | 验收要求“默认 UA 下真机能进入；若 429 回退评审” | 当前未附真机 429/登录实测记录 | 补真机验证记录，不要写成已通过 |
-| 10 | [plan.md 1.2](./plan.md) | 站点响应头/CSP/HSTS 未确认 | 仍未确认；文档已注明 | 保持“未确认”，不要写死 |
+| 1 | [plan.md 3.1/3.3.7/3.3.8](./plan.md) | “不注入大段 JS”“不注入 CSS” | 注入 `assets/page-fix.js`（约 11.4KB）与最小 CSS；品牌隐藏/回顶/繁转简/主题 | **已解决（2026-12-11）**：脚本外置；plan 已标注历史规划 vs 实际 |
+| 2 | [plan.md 3.3.8](./plan.md) | “不注册 `@JavascriptInterface`，用 `WebMessageListener`” | `addJavascriptInterface` + 顶层 host 校验（`ErhemaTheme`/`ErhemaScroll`） | **已标注**：plan 写明实际与 iframe 风险；后续敏感能力迁移 `addWebMessageListener` |
+| 3 | [plan.md 3.4/4.4](./plan.md) | 签名缺失时 release 快速失败 | `signingConfigs.release` 条件创建；缺失时可能产出 unsigned APK | **已标注**：plan 写明实际；代码层 fail-fast 仍待办 |
+| 4 | [plan.md 3.3.10](./plan.md) | UA 入口“主界面右上角菜单” | 右侧三点把手 + 桌面快捷方式；无原生 Toolbar | **已解决**：plan 已标注实际入口 |
+| 5 | [plan.md 3.2](./plan.md) | 规划 `menu_main.xml` | 实际为 `menu_quick.xml`；`menu_main.xml` 未创建 | **已解决**：plan 结构说明已标注 |
+| 6 | README / requirements / ios-plan / progress | “8,913 对” | `t2s.txt` 两行各 2,971 字符（2,971 对）；每行 8,913 **字节**，文件 17,828 字节 | **已解决（2026-12-11）**：全部改为 2,971 对，并注明 8,913 是每行字节数 |
+| 7 | [ios-plan.md 5.4](./ios-plan.md) / progress | “`pageFixScript` 仍内联，未抽出” | 已抽为 `assets/page-fix.js`，运行时 `by lazy` 读取 | **已解决（2026-12-11）** |
+| 8 | [plan.md 3.6](./plan.md) | 验收要求真机 429/登录 | 尚未附真机记录 | **待补**：不要写成已通过 |
+| 9 | [plan.md 1.2](./plan.md) | 站点响应头/CSP/HSTS 未确认 | 仍未确认 | **待确认**：保持未确认 |
 
-> 已修正的文档：README 的版本/功能/构建命令、`docs/plan.md` 顶部“历史规划”说明、`docs/ios-plan.md` 顶部关联说明与繁转简字数（2971→8913）。代码未改。
+> 2026-12-11 更新：`page-fix.js` 已从 `MainActivity.kt` 外置到 `assets/`；plan.md 已标注历史规划与实际值；繁转简字表实际为 2,971 对（两行各 8,913 字节，文件 17,828 字节），此前“8,913 对/字符”的表述系混淆字节数与对数，已统一修正。
 
 ## 4. 待办与后续计划
 
@@ -116,7 +117,7 @@
 5. **繁转简质量**：补充高频词组特例；建立一组真实经文/页面回归样例；考虑按词/上下文而非纯字表。
 6. **429/错误体验**：429 时提供更明确的“用浏览器打开”按钮/页面，而不只是 Toast；仍不自动绕过。
 7. **下载增强**：blob 下载的 JS 桥方案（用户手势触发、大小限制、进度提示）；失败时明确提示。
-8. **基础测试**：`AppPrefs.isValidUa` 单元测试；`pageFixScript` 关键函数的 JS 测试（可用 Node/JSDOM）；至少保证构建 + lint。
+8. **基础测试**：`AppPrefs.isValidUa` 单元测试；`page-fix.js` 关键函数的 JS 测试（可用 Node/JSDOM）；至少保证构建 + lint。
 9. **品牌隐藏范围**：如确有需要，再处理 `<title>`/图片 alt/结构化数据；注意不要破坏正文。
 10. **真机验证记录**：429、Google 登录、音频、下载、弹窗、安全区、主题矩阵，形成可复现记录。
 
@@ -148,7 +149,7 @@
 
 1. 真机 Spike（Gate 0）→ 记录结果，更新风险表。
 2. Xcode 工程骨架：单 VC + WKWebView + 设置页 + `Prefs`。
-3. 复用 `t2s.txt` 与 `pageFixScript`（抽出 `page-fix.js`，用开关控制 top-fix/header-fix）。
+3. 复用 `t2s.txt` 与 `page-fix.js`（用开关控制 top-fix/header-fix）。
 4. `WKScriptMessageHandler` 适配 `ErhemaTheme`/`ErhemaScroll`；host 校验。
 5. GitHub Actions `macos-15` 构建未签名 IPA；tag 发 Release；签名可选。
 6. 两台真机侧载验收；再评估是否值得做签名流水线。

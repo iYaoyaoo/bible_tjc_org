@@ -99,12 +99,12 @@
 | 7 | 文件选择器 | `onShowFileChooser` + SAF | 多选、`*/*` | `runOpenPanelWith` + `UIDocumentPicker` |
 | 8 | 错误页/429 | `onReceivedError` / `onReceivedHttpError` / `error.html` | 本地错误页 + Toast | 本地 `error.html` + 原生出口 |
 | 9 | 边到边/安全区 | `WindowCompat` + insets + 注入归零 | 原生 inset + 站点 env 去重 | 全屏 WKWebView + `contentInsetAdjustmentBehavior` 实测 |
-| 10 | 顶部工具条贴顶 | `pageFixScript` 归零 `env(safe-area-inset-top)` | 防 header 悬浮 | iOS 方案取决于是否加原生 inset；不要照搬 |
+| 10 | 顶部工具条贴顶 | `page-fix.js` 归零 `env(safe-area-inset-top)` | 防 header 悬浮 | iOS 方案取决于是否加原生 inset；不要照搬 |
 | 11 | header 不透明 | 注入 `background:var(--paper)`、关闭 backdrop-filter | 防透底 | iOS 支持 `-webkit-backdrop-filter`，可能不需要改 |
-| 12 | 品牌隐藏 | `pageFixScript` 隐藏 tjc.org/truejesus 链接与文字 | 保留 bible.tjc.org 与联系邮箱 | 同一份 JS；法律风险不因隐藏而消失 |
+| 12 | 品牌隐藏 | `page-fix.js` 隐藏 tjc.org/truejesus 链接与文字 | 保留 bible.tjc.org 与联系邮箱 | 同一份 JS；法律风险不因隐藏而消失 |
 | 13 | 右侧快捷菜单 | `PopupMenu` + 半透明把手 | UA/浏览器/刷新/分享/关于 | `UIMenu` + 浮动按钮；加繁转简开关 |
 | 14 | 回到顶部 | `ErhemaScroll` JS 桥 + 淡入按钮 | 滚动 >280/400 显示 | `WKScriptMessageHandler` + 浮动按钮 |
-| 15 | 繁转简 | `t2s.txt` + `pageFixScript` | 8913 对字级映射；默认开；跳过输入/代码 | 同一份 `t2s.txt` + 同一份脚本；注入时机调整 |
+| 15 | 繁转简 | `t2s.txt` + `page-fix.js` | 2,971 对字级映射（两行各 8,913 字节）；默认开；跳过输入/代码 | 同一份 `t2s.txt` + 同一份脚本；注入时机调整 |
 | 16 | UA 设置 | `AppPrefs` / `SettingsDialog` | 默认/桌面 Chrome/自定义；1–512 ASCII；持久化 | `customUserAgent`；改后建议重建 WKWebView |
 | 17 | 主题/状态栏 | `ErhemaTheme` JS 桥 | 读取 body 背景色切状态栏明暗 | `preferredStatusBarStyle` + 消息桥 |
 | 18 | 分享 | `ACTION_SEND` | 分享当前 URL | `UIActivityViewController`；iPad 需 popover |
@@ -951,7 +951,7 @@ bible_tjc_org/
 │       ├── Resources/
 │       │   ├── error.html
 │       │   ├── t2s.txt                 # 与 Android 同一份
-│       │   └── page-fix.js             # 由 Android pageFixScript 抽出
+│       │   └── page-fix.js             # 与 Android assets/page-fix.js 共用
 │       ├── Assets.xcassets
 │       └── Info.plist
 ├── ios/ExportOptions.plist
@@ -997,11 +997,11 @@ bible_tjc_org/
 
 ### 5.4 JS 资源复用（关键）
 
-**目标**：Android 与 iOS 共用同一份 `page-fix.js`（由 `MainActivity.pageFixScript` 抽出）和 `t2s.txt`，避免两套逻辑漂移。
+**目标**：Android 与 iOS 共用同一份 `page-fix.js`（Android 侧位于 `app/src/main/assets/page-fix.js`）和 `t2s.txt`，避免两套逻辑漂移。
 
 **复用方式**：
 
-1. 把 Android `MainActivity.kt` 里的 `pageFixScript` 原样抽到 `ios/eRhema/Resources/page-fix.js`（同时可反向让 Android 读取同一份资源；本次不改 Android）。
+1. 把 Android `app/src/main/assets/page-fix.js` 复制到 `ios/eRhema/Resources/page-fix.js`；Android 已从 assets 读取同一份逻辑。
 2. `t2s.txt` 直接复制一份到 iOS bundle；保持两行格式：第一行繁体字表、第二行简体字表，长度一致。
 3. iOS 在 `WKUserScript` 的 `atDocumentEnd` 注入一个**很薄的适配层**，把 Android 的 `window.ErhemaTheme/ErhemaScroll` 映射到 `window.webkit.messageHandlers`；`page-fix.js` 本身不改。
 4. 繁转简开关：开启时注入 `window.__erhemaT2S=true;` + `window.__erhemaT2SMap=[...]` + `page-fix.js`；关闭时只注入 `window.__erhemaT2S=false;` + `page-fix.js`。与 Android 的 `onPageFinished` 逻辑一致。
@@ -1248,7 +1248,7 @@ bible_tjc_org/
    - 安全区：全屏 WKWebView + scrollView.contentInsetAdjustmentBehavior=.never；覆盖按钮用 safeAreaLayoutGuide；不重复计算 env(safe-area-inset-top)。
    - 深色/浅色：overrideUserInterfaceStyle 跟随系统；preferredStatusBarStyle 随页面背景；underPageBackgroundColor 减少白闪；不强制反色。
 6. 复用 Android 资源：
-   - 将 Android 的 pageFixScript 抽成 ios/eRhema/Resources/page-fix.js；t2s.txt 原样复制。
+   - 将 Android 的 `assets/page-fix.js` 复制到 `ios/eRhema/Resources/page-fix.js`；`t2s.txt` 原样复制。
    - 在 WKUserScript 的 atDocumentEnd 注入薄适配层，把 window.ErhemaTheme/ErhemaScroll 映射到 window.webkit.messageHandlers；page-fix.js 本身不改。
    - 繁转简默认开启；关闭时注入 window.__erhemaT2S=false；错误页不注入。
    - 顶部工具条/header 修复做成开关：iOS 默认不执行 Android 的 env 归零/不透明覆盖，真机确认有问题再启用；不要盲抄 72px。
@@ -1320,7 +1320,7 @@ Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15
 
 Android 基线（详见 [docs/plan.md](./plan.md) 与仓库源码）：
 
-- `app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt`：WebView 配置、`pageFixScript`、外链、弹窗、下载、错误页、返回、快捷菜单、主题/滚动桥、生命周期。
+- `app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt`：WebView 配置、脚本注入调度、外链、弹窗、下载、错误页、返回、快捷菜单、主题/滚动桥、生命周期；页面脚本位于 `app/src/main/assets/page-fix.js`。
 - `app/src/main/java/io/github/iyaoyaoo/erhema/AppPrefs.kt`：UA 模式/自定义值/繁转简开关、UA 校验。
 - `app/src/main/java/io/github/iyaoyaoo/erhema/SettingsDialog.kt`：UA 设置 UI。
 - `app/src/main/assets/t2s.txt`：繁转简字表（约 17.8 KB，两行等长）。

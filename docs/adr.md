@@ -72,7 +72,7 @@
 - **决策**：一个 `MainActivity`、一个主 `WebView`；弹窗时临时创建第二个 WebView 放在 Dialog。
 - **理由**：状态、生命周期、返回键、主题同步都围绕一个主 WebView 最简单；避免多 Activity 任务栈和 WebView 状态同步。
 - **后果**：
-  - 弹窗 WebView 需要单独配置，当前未注入 `pageFixScript`，繁转简/品牌/主题/回顶在弹窗页不生效。
+  - 弹窗 WebView 需要单独配置，当前未注入 `page-fix.js`，繁转简/品牌/主题/回顶在弹窗页不生效。
   - Activity 重建用 `configChanges` 规避；进程死亡只恢复 URL/历史，不恢复 JS 状态。
 
 ## ADR-007：用注入脚本修复站点 UI（偏离“最小壳”）
@@ -80,7 +80,7 @@
 - **日期**：2026-12-09（`aec4ee0` 起，后续多次扩展）
 - **状态**：Accepted，**Superseded 历史规划中的“不注入 JS/CSS”**
 - **背景**：站点 header 在 WebView 中透底/悬浮；安全区重复计算；需要品牌隐藏、回顶、繁转简、主题上报。这些都必须访问页面 DOM/CSS。
-- **决策**：在 `onPageFinished` 注入 `pageFixScript`；用 `<style>` + 元素内联样式做顶部/header 修复；用 `MutationObserver` 处理 SPA 动态内容。
+- **决策**：在 `onPageFinished` 注入 `page-fix.js`；用 `<style>` + 元素内联样式做顶部/header 修复；用 `MutationObserver` 处理 SPA 动态内容。
 - **理由**：
   - 原生层无法直接改站点 CSS，也无法可靠控制内部滚动容器。
   - 只做少量、可解释的修复，不硬编码业务 DOM、不镜像内容。

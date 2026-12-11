@@ -219,7 +219,7 @@ git ls-files | grep -E 'keystore|\.jks|\.b64|local\.properties|password' || echo
 ## 5. 交接完成标准
 
 - [ ] 新机器能独立完成 debug 与 signed release 构建。
-- [ ] 能独立解释 `pageFixScript` 的五段作用与两个 JS 桥。
+- [ ] 能独立解释 `page-fix.js` 的五段作用与两个 JS 桥。
 - [ ] 能独立完成一次 tag 发版（在测试 tag 上演练，或明确由原作者陪同）。
 - [ ] 能独立回滚/发 patch 版本。
 - [ ] keystore 有至少两份离线备份，且接手人知道位置。

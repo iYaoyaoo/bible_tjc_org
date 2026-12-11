@@ -70,7 +70,7 @@
 - `onCreateWindow` 创建临时 WebView，放进全屏 `Dialog`；继承当前 UA、JS、DOM Storage、禁止文件访问等配置。
 - 弹窗内后续导航走统一 `handleUrl`，外域链接会转 Custom Tabs；初始 `window.open` 目标由弹窗 WebView 直接承载，创建时无法预判外域。
 - 关闭弹窗时 `destroy()` 并清理引用；返回键优先关闭弹窗。
-- 已知限制：弹窗 WebView **不注入** `pageFixScript`，因此繁转简、品牌隐藏、回顶/主题桥在弹窗页不生效。这是当前实现的取舍，不是站点行为。
+- 已知限制：弹窗 WebView **不注入** `page-fix.js`，因此繁转简、品牌隐藏、回顶/主题桥在弹窗页不生效。这是当前实现的取舍，不是站点行为。
 - 原因：站点导出/预览/登录可能依赖 `window.open`；不实现会表现为“点击无反应”。用 Dialog 承载可避免新增 Activity 和任务栈复杂度。
 
 实现：[onCreateWindow](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L557)、[onCloseWindow](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L618)。
@@ -112,7 +112,7 @@
 - 状态栏/导航栏图标明暗由页面背景色决定（见 R17）。
 - 原因：Android 15+ 默认 edge-to-edge；若原生加一次 inset、站点再加一次，会出现双倍顶部空白。实测表现为 header 不贴顶。
 
-实现：[onCreate insets](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L392)、[pageFixScript html 归零](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L190)、[themes.xml](../app/src/main/res/values/themes.xml)。
+实现：[onCreate insets](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L392)、[page-fix.js html 归零](../app/src/main/assets/page-fix.js)、[themes.xml](../app/src/main/res/values/themes.xml)。
 
 ### R10 站点工具条贴顶（P0）
 
@@ -120,7 +120,7 @@
 - 通过 `MutationObserver` 监听 `html` 的 `data-reader-theme`/`class`/`style` 与 `body` 的 `class`/`style`，主题切换后重新应用。
 - 原因：站点 header 使用 sticky/fixed，依赖顶部安全区偏移；原生已处理安全区后必须让站点归零，否则 header 下移。`scroll-padding-top:72px` 用于锚点跳转不被固定 header 遮挡。站点是 SPA；重渲染（典型如 React）可能覆盖注入的样式或文本，因此用 `MutationObserver` 复查，而不是只执行一次。
 
-实现：[ensureCss/fixBar](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L94)、[MutationObserver](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L352)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`ensureCss`/`fixBar`/MutationObserver）。
 
 ### R11 Header 不透明（P1）
 
@@ -128,7 +128,7 @@
 - 除 `<style>` 注入外，再对 `header.appbar` 直接设置内联样式作为 **CSP 兜底**。
 - 原因：站点 header 原本半透明并使用 `backdrop-filter`；部分 WebView/GPU 组合下模糊不生效，滚动内容会从 header 透出，影响可读性。直接内联样式用于应对 `style-src` 限制导致 `<style>` 被拦的情况。
 
-实现：[ensureCss](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L94)、[fixBar](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L108)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`ensureCss`/`fixBar`）。
 
 ### R12 品牌字样隐藏与保留项（P1）
 
@@ -156,7 +156,7 @@
 
 原因：这是非官方壳，不应在壳内强化与官方机构的关联；但隐藏只改善视觉，不改变商标/版权归属，也不替代授权。保留站内链接和邮箱避免破坏站点可用性与联系渠道。
 
-实现：[brandPatterns/stripBrand/hideBrand](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L118)、[CSS 链接隐藏](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L102)、[品牌观察器](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L357)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`brandPatterns`/`stripBrand`/`hideBrand`/CSS 链接隐藏/品牌观察器）。
 
 已知限制：只处理 DOM 文本与 `<a href>`；不处理图片/Logo、`<title>`、meta、Shadow DOM、Canvas、伪元素、属性值中的品牌字样。隐藏规则是 best-effort，站点改版可能失效。
 
@@ -178,12 +178,12 @@
 - 页面开始加载时重置按钮状态。
 - 原因：长经文页滚动很深，站点没有全局回顶；WebView 无法可靠从原生控制内部滚动容器，因此把滚动控制放在 JS，原生只负责按钮显示。
 
-实现：[setupScroll](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L195)、[ScrollBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L968)、[showBackToTop](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L747)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`setupScroll`）、[ScrollBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L697)、[showBackToTop](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L476)。
 
 ### R15 繁转简（P2）
 
 - 默认开启；开关在快捷菜单，切换后 `reload()` 当前页。
-- 字表来自 OpenCC `TSCharacters.txt`（Apache-2.0），只保留 BMP 字符对；`t2s.txt` 两行等长，当前 **8913 对**。
+- 字表来自 OpenCC `TSCharacters.txt`（Apache-2.0），只保留 BMP 字符对；`t2s.txt` 两行等长，当前 **2,971 对**（两行各 8,913 字节；文件 17,828 字节）。
 - 转换规则：
   1. 先应用词组特例 `PRE`（如 `坐著→坐着`、`藉基督→借基督`、`瞭解→了解`）。
   2. 再按字表替换 `U+3400–U+9FFF` 范围内的字符。
@@ -194,7 +194,7 @@
 - 原因：早期实现按 `lang`/URL 参数判断，导致“声明简体但正文是繁体”的页面不转换；`a64afee` 移除了该判断。按字符判断更符合实际显示结果。
 - 已知限制：词组特例覆盖有限，可能出现“著/着”“乾/干”等上下文误判；专有名词、人名可能被转换。字表只覆盖 BMP，扩展区汉字不处理。
 
-实现：[t2sTableScript](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L76)、[setupConvert](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L245)、[t2s.txt](../app/src/main/assets/t2s.txt)、[onPageFinished 注入](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L506)、[AppPrefs.convertTraditional](../app/src/main/java/io/github/iyaoyaoo/erhema/AppPrefs.kt#L31)。
+实现：[t2sTableScript](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L77)、[page-fix.js](../app/src/main/assets/page-fix.js)（`setupConvert`）、[t2s.txt](../app/src/main/assets/t2s.txt)、[onPageFinished 注入](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L235)、[AppPrefs.convertTraditional](../app/src/main/java/io/github/iyaoyaoo/erhema/AppPrefs.kt#L31)。
 
 ### R16 User-Agent 设置（P1）
 
@@ -217,7 +217,7 @@
 - 监听 `data-reader-theme`/`class`/`style` 变化，站点 Aa 主题切换后同步状态栏。
 - 原因：站点主题可独立于系统切换；如果状态栏图标固定白色/黑色，会在某些主题下不可见。WebView 不能直接读状态栏，必须由 JS 上报。
 
-实现：[send/ThemeBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L339)、[applyPageChrome](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L707)、[ThemeBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L954)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`send`）、[applyPageChrome](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L436)、[ThemeBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L683)。
 
 ### R18 分享（P2）
 
@@ -266,7 +266,7 @@
 - 不在日志/文档写入 Cookie、Token、密码、keystore 内容。
 - 原因：WebView 壳的攻击面主要来自任意页面导航与 JS 桥；限制 host 与文件访问可降低风险。`@JavascriptInterface` 在使用前必须做 origin 校验（当前实现是 host 级校验，见架构文档“已知风险”）。
 
-实现：[AndroidManifest.xml](../app/src/main/AndroidManifest.xml)、[network_security_config.xml](../app/src/main/res/xml/network_security_config.xml)、[setupWebView](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L447)、[ThemeBridge host 校验](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L954)、[ScrollBridge host 校验](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L968)。
+实现：[AndroidManifest.xml](../app/src/main/AndroidManifest.xml)、[network_security_config.xml](../app/src/main/res/xml/network_security_config.xml)、[setupWebView](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L447)、[ThemeBridge host 校验](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L683)、[ScrollBridge host 校验](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L697)。
 
 ### R23 构建、版本与发布（P0，非功能）
 
@@ -338,7 +338,7 @@
 | R6 下载 | `setDownloadListener`、`handleDownload` |
 | R7 上传 | `onShowFileChooser`、`fileChooserLauncher` |
 | R8 错误页 | `onReceivedError`、`onReceivedHttpError`、`showError`、`assets/error.html` |
-| R9/R10/R11 页面适配 | `pageFixScript` 的 `ensureCss`/`fixBar`/html 归零 |
+| R9/R10/R11 页面适配 | `page-fix.js` 的 `ensureCss`/`fixBar`/html 归零 |
 | R12 品牌隐藏 | `brandPatterns`、`hideBrand`、`MutationObserver` |
 | R13 快捷菜单 | `activity_main.xml`、`menu_quick.xml`、`showQuickMenu` |
 | R14 回顶 | `setupScroll`、`ScrollBridge`、`showBackToTop` |

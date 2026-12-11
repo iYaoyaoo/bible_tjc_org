@@ -1,11 +1,12 @@
 # 架构与实现：eRhema 非官方 Android 封装
 
-> 对应代码：`main` @ `a64afee`（tag `v0.2.3`）  
+> 对应代码：`main`（v0.2.3 之后的脚本抽取/文档一致性提交）
+>
 > 关联文档：[需求文档](./requirements.md) · [开发环境](./development.md) · [发版与 CI](./release-ci.md) · [进度与路线图](./progress.md)
 
 ## 1. 总览
 
-一句话：**一个 `AppCompatActivity` + 一个主 `WebView` + 一段在页面加载完成后注入的修复脚本 + 两个 JS 桥。**
+一句话：**一个 `AppCompatActivity` + 一个主 `WebView` + 一个从 `assets/page-fix.js` 读取、在页面加载完成后注入的修复脚本 + 两个 JS 桥。**
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
@@ -25,7 +26,7 @@
         ▼                                   │
 ┌─────────────────────────────────────────────────────────┐
 │ 页面（https://bible.tjc.org）                            │
-│  pageFixScript: 顶部修复/品牌隐藏/滚动/繁转简/主题上报   │
+│  page-fix.js: 顶部修复/品牌隐藏/滚动/繁转简/主题上报    │
 │  window.ErhemaTheme / window.ErhemaScroll                │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -36,14 +37,15 @@
 
 | 文件 | 职责 | 关键点 |
 |---|---|---|
-| [MainActivity.kt](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt) | 唯一 Activity；WebView 配置、导航策略、弹窗、下载、上传、错误页、快捷菜单、回顶、主题、生命周期、注入脚本 | 990 行；`pageFixScript` 与桥是核心 |
+| [MainActivity.kt](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt) | 唯一 Activity；WebView 配置、导航策略、弹窗、下载、上传、错误页、快捷菜单、回顶、主题、生命周期、脚本注入调度 | 约 720 行；两个桥与原生 UI 是核心 |
 | [AppPrefs.kt](../app/src/main/java/io/github/iyaoyaoo/erhema/AppPrefs.kt) | UA 模式/自定义值/繁转简开关的持久化与校验 | `erhema_prefs`；`effectiveUa()`；`isValidUa()` |
 | [SettingsDialog.kt](../app/src/main/java/io/github/iyaoyaoo/erhema/SettingsDialog.kt) | UA 设置对话框 | 单选 + 自定义输入 + 当前 UA + 免责声明；空值回退 |
 | [activity_main.xml](../app/src/main/res/layout/activity_main.xml) | 根布局、WebView、右侧按钮、进度条 | 按钮 22×44dp；`side_actions` 右中 |
 | [dialog_settings.xml](../app/src/main/res/layout/dialog_settings.xml) | UA 设置布局 | `maxLength=512`；错误提示 |
 | [menu_quick.xml](../app/src/main/res/menu/menu_quick.xml) | 快捷菜单项 | UA/浏览器/刷新/繁转简/分享/关于 |
 | [shortcuts.xml](../app/src/main/res/xml/shortcuts.xml) | 静态桌面快捷方式 | 5 个 action，指向 MainActivity |
-| [t2s.txt](../app/src/main/assets/t2s.txt) | 繁转简字表 | 两行等长；8913 对；17.8 KB |
+| [page-fix.js](../app/src/main/assets/page-fix.js) | 页面修复注入脚本 | IIFE；顶部修复、header 不透明、品牌隐藏、回顶、繁转简、主题上报；约 275 行 / 11.4 KB |
+| [t2s.txt](../app/src/main/assets/t2s.txt) | 繁转简字表 | 两行等长；2,971 对；每行 8,913 字节；17.8 KB |
 | [error.html](../app/src/main/assets/error.html) | 本地错误页 | 中英双语；重试/浏览器；读 `?code=` |
 | [AndroidManifest.xml](../app/src/main/AndroidManifest.xml) | 权限、Activity、主题、快捷方式 | INTERNET、POST_NOTIFICATIONS；`configChanges`；`singleTop` |
 | [themes.xml](../app/src/main/res/values/themes.xml) | 无 ActionBar、透明系统栏 | `forceDarkAllowed=false` |
@@ -64,19 +66,20 @@
 6. `savedInstanceState` 有值则 `webView.restoreState()`；否则 `loadUrl(homeUrl)`。
 7. 注册返回回调；冷启动时处理快捷方式 Intent。
 
-实现：[onCreate](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L389)、[setupWebView](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L447)。
+实现：[onCreate](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L118)、[setupWebView](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L177)。
 
 ### 3.2 页面加载
 
 - `onPageStarted`：重置回顶按钮（隐藏、alpha 0）。
 - `onPageFinished`：
   - 仅当 URL 以 `https://bible.tjc.org` 或本地 `errorUrl` 开头时注入。
-  - 若繁转简开启且不是错误页，先注入 `window.__erhemaT2S=true;` + 字表，再注入 `pageFixScript`；否则注入 `window.__erhemaT2S=false;` + `pageFixScript`。
-  - 注意：错误页也执行 `pageFixScript`，但 `__erhemaT2S=false` 会跳过繁转简。
+  - 页面脚本通过 `pageFixScript`（`by lazy` 从 `assets/page-fix.js` 读取）注入；字表通过 `t2sTableScript`（从 `assets/t2s.txt` 读取）注入。
+  - 若繁转简开启且不是错误页，先注入 `window.__erhemaT2S=true;` + 字表，再注入 `page-fix.js`；否则注入 `window.__erhemaT2S=false;` + `page-fix.js`。
+  - 注意：错误页也执行 `page-fix.js`，但 `__erhemaT2S=false` 会跳过繁转简。
 - `onReceivedError` / `onReceivedHttpError`：见需求 R8。
 - `onProgressChanged`：进度条在 100% 时隐藏。
 
-实现：[createWebViewClient](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L484)、[createWebChromeClient](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L552)。
+实现：[createWebViewClient](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L213)、[createWebChromeClient](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L281)。
 
 ### 3.3 前后台
 
@@ -85,9 +88,9 @@
 - `onDestroy`：关闭弹窗、停止加载、`destroy()`。
 - 旋转/分屏/键盘：Manifest `configChanges` 阻止重建；布局由 WebView 自身响应尺寸变化。
 
-## 4. `pageFixScript` 分段说明
+## 4. `page-fix.js` 分段说明
 
-脚本是一个 IIFE，入口先检查 `document.body`，随后按顺序执行。它只在主框架注入（`evaluateJavascript` 作用于主 WebView），不注入弹窗 WebView。
+脚本位于 `app/src/main/assets/page-fix.js`，是一个 IIFE，入口先检查 `document.body`，随后按顺序执行。它只在主框架注入（`evaluateJavascript` 作用于主 WebView），不注入弹窗 WebView。
 
 ### 4.1 顶部修复：`ensureCss()` / `fixBar()`
 
@@ -107,7 +110,7 @@ header.appbar {
 - 原因：原生已经按系统栏 insets 给 WebView 留白；站点再使用 `env(safe-area-inset-top)` 会重复计算，表现为 header 下移/悬浮。`72px` 是站点固定 header 的近似高度，用于锚点跳转。
 - SPA 重渲染（典型如 React）会覆盖内联样式或重新生成 DOM，因此脚本同时安装 `MutationObserver`（4.5），在主题/结构变化后重新执行 `fixBar()` 与 `hideBrand()`。
 
-实现：[pageFixScript 开头](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L91)、[ensureCss](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L94)、[fixBar](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L108)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`ensureCss` / `fixBar` 段）。
 
 ### 4.2 品牌隐藏：`brandPatterns` / `stripBrand` / `onlyBrand` / `hideBrand`
 
@@ -121,7 +124,7 @@ header.appbar {
 - 动态内容：`MutationObserver` 监听 `body` 的 `childList/subtree/characterData`，350ms 防抖重跑。
 - 保留：`bible.tjc.org` 链接、`mailto:`、非品牌正文、关于页声明。
 
-实现：[brandPatterns](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L118)、[hideBrand](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L143)、[品牌观察器](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L357)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`brandPatterns` / `hideBrand` / 品牌观察器）。
 
 ### 4.3 滚动与回顶：`setupScroll()`
 
@@ -135,7 +138,7 @@ header.appbar {
   - 800ms 后检查是否几乎没动，若没动则强制 `scrollTop=0` / `window.scrollTo(0,0)`。
 - 原因：站点可能使用内部滚动容器，单纯 `window.scrollTo` 无效；原生按钮只负责显示，滚动逻辑必须在页面上下文执行。
 
-实现：[setupScroll](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L195)、[__erhemaScrollTop](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L219)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`setupScroll` / `__erhemaScrollTop`）。
 
 ### 4.4 繁转简：`setupConvert()`
 
@@ -149,7 +152,7 @@ header.appbar {
 - `WeakMap` 记录节点上次转换后的文本，避免 MutationObserver 反复处理；动态节点 250ms 合并；每批 250 个文本节点，`requestIdleCallback` 或 16ms 超时。
 - 按实际字符转换，不看 `lang`：`a64afee` 移除了 `isHans()` 提前返回。
 
-实现：[setupConvert](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L245)、[PRE](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L252)、[POST](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L272)、[skipText](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L288)、[MutationObserver](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L329)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`setupConvert` / `PRE` / `POST` / `skipText` / MutationObserver）、[t2s.txt](../app/src/main/assets/t2s.txt)。
 
 ### 4.5 主题上报：`send()` 与观察器
 
@@ -159,7 +162,7 @@ header.appbar {
 - 生成 `#rrggbb`，调用 `window.ErhemaTheme.setTheme(dark, hex)`。
 - 监听 `html` 的 `data-reader-theme`/`class`/`style` 与 `body` 的 `class`/`style`；每次变化重新 `fixBar()` + `send()`。
 
-实现：[send](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L339)、[主题观察器](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L352)。
+实现：[page-fix.js](../app/src/main/assets/page-fix.js)（`send` / 主题观察器）。
 
 ## 5. JS ↔ 原生桥
 
@@ -168,7 +171,7 @@ header.appbar {
 | `ErhemaTheme` | `setTheme(dark: Boolean, backgroundHex: String)` | JS → 原生 | 同步状态栏/导航栏图标与宿主背景 | 当前顶层 URL host 必须是 `bible.tjc.org` 或 `appassets.androidplatform.net` |
 | `ErhemaScroll` | `setScrollState(canScrollTop: Boolean)` | JS → 原生 | 显示/隐藏回顶按钮 | 同上 |
 
-实现：[ThemeBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L954)、[ScrollBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L968)、[注册桥](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L474)。
+实现：[ThemeBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L683)、[ScrollBridge](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L697)、[注册桥](../app/src/main/java/io/github/iyaoyaoo/erhema/MainActivity.kt#L203)。
 
 ### 5.1 安全评估
 
@@ -193,7 +196,7 @@ header.appbar {
 - 新 WebView 配置：JS、DOM Storage、禁止文件访问、混合内容禁止、媒体手势、多窗口、当前 UA。
 - 放入全屏 `Dialog`，`setOnDismissListener` 中 `destroy()`。
 - `WebViewTransport` 为空时关闭 Dialog 并返回 false。
-- 弹窗不注入 `pageFixScript`；繁转简/品牌隐藏/主题/回顶在弹窗页不生效。
+- 弹窗不注入 `page-fix.js`；繁转简/品牌隐藏/主题/回顶在弹窗页不生效。
 
 ### 6.3 下载
 
@@ -231,7 +234,7 @@ header.appbar {
 
 - 第 1 行：繁体字符序列。
 - 第 2 行：对应简体字符序列。
-- 两行长度必须相等；当前各 8913 字符，文件 17,828 字节。
+- 两行长度必须相等；当前各 2,971 字符（2,971 对），每行 8,913 字节，文件 17,828 字节。
 - 来源：OpenCC `TSCharacters.txt`（Apache-2.0），只保留 BMP 字符对。
 - 加载失败/长度不一致时注入空表，脚本会跳过转换而不是崩溃。
 
@@ -278,6 +281,6 @@ header.appbar {
 
 完整“待修正”清单见[进度文档](./progress.md)。架构层面最重要的三点：
 
-1. 规划要求“不注入大段 JS”，实现为约 275 行 `pageFixScript`（顶部修复/品牌隐藏/回顶/繁转简/主题）。
+1. 规划要求“不注入大段 JS”，实现为约 275 行 / 11.4KB 的 `assets/page-fix.js`（顶部修复/品牌隐藏/回顶/繁转简/主题），运行时从 asset 读取注入。
 2. 规划要求“不注册 `@JavascriptInterface`，用 `WebMessageListener`”，实现使用 `addJavascriptInterface` + host 校验。
 3. 规划要求“签名缺失时快速失败”，实现的 `signingConfigs.release` 是条件创建，本地可能产出未签名 APK。

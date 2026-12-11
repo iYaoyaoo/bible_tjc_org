@@ -6,7 +6,14 @@
 > 目标仓库：`https://github.com/iYaoyaoo/bible_tjc_org`（private）  
 > 目标产物：GitHub Actions 构建的 APK（必要时 AAB），通过 GitHub Releases 发布。
 >
-> **实施后说明（2026-12-11）：本文是历史规划稿，实际实现已超出/偏离部分规划。** 当前行为以代码、[README](../README.md)、[需求文档](./requirements.md)、[架构与实现](./architecture.md)、[进度与路线图](./progress.md) 为准。已知偏差包括：实现了约 275 行的 `pageFixScript`（顶部修复/品牌隐藏/回顶/繁转简/主题上报），使用了 `addJavascriptInterface` 而非 `WebMessageListener`，本地签名缺失时不会 fail-fast，UA 入口改为右侧把手 + 桌面快捷方式，繁转简默认开启。完整“待修正”清单见[进度文档 3.3](./progress.md#33-文档与代码不一致待修正)。
+> **实施后说明（2026-12-11）：本文是历史规划稿，实际实现已超出/偏离部分规划。** 当前行为以代码、[README](../README.md)、[需求文档](./requirements.md)、[架构与实现](./architecture.md)、[进度与路线图](./progress.md) 为准。已知偏差包括：
+> - 页面修复脚本已抽成 `app/src/main/assets/page-fix.js`（约 275 行 / 11.4KB；顶部修复、header 不透明、品牌隐藏、回顶、繁转简、主题上报），运行时与 `assets/t2s.txt`（2,971 对；两行各 8,913 字节 / 17.8KB）一起注入；不再内联在 `MainActivity.kt`。
+> - 使用 `addJavascriptInterface`（`ErhemaTheme`/`ErhemaScroll`）而非 `WebMessageListener`，原生按顶层 host 校验。
+> - 本地签名缺失时不会 fail-fast，`assembleRelease` 可能产出 unsigned APK；CI 的 `apksigner verify` 会拦截。
+> - UA/繁转简入口为右侧三点把手菜单 + 桌面图标长按快捷方式，无原生 Toolbar；规划中的 `menu_main.xml` 未使用，实际为 `menu_quick.xml`。
+> - 繁转简默认开启；页面声明为简体但实际含繁体时也按字符转换。
+>
+> 完整“待修正/已解决”清单见[进度文档 3.3](./progress.md#33-文档与代码不一致待修正)。
 >
 > **变更记录：**
 > - **v0.2（2026-12-09）**：新增“用户可控 User-Agent 设置”作为 v1 功能（3.3.10）；把原先的“不伪造 UA”修订为“默认不自动伪装 UA、不把 UA 修改作为绕过 Vercel/登录限制的手段”；补充 2026-12-09 站点复核；同步更新范围、关键技术点、风险表、自省清单、门禁与第 7 节提示词。
@@ -146,7 +153,8 @@
 
 **明确不做（v1）：**
 
-- 不镜像/抓取/改写站点内容；不注入大段 JS；不绕过 Vercel 挑战；不默认自动伪装/伪造 UA；不把 UA 修改作为绕过 Vercel 或登录限制的手段，不承诺改 UA 能通过校验/登录。
+- 历史规划：不镜像/抓取/改写站点内容；不注入大段 JS；不绕过 Vercel 挑战；不默认自动伪装/伪造 UA；不把 UA 修改作为绕过 Vercel 或登录限制的手段，不承诺改 UA 能通过校验/登录。
+- **实际（v0.2.3+）**：注入 `assets/page-fix.js`（约 11.4KB）与 `assets/t2s.txt`（17.8KB 字表）用于显示层修复（顶部工具条、header 不透明、品牌隐藏、回顶、繁转简、主题上报）；不修改站点数据、Cookie、服务端内容，不注入站点业务逻辑，也不绕过 Vercel 挑战。
 - 不实现原生账号体系、笔记同步、支付、推送、后台播放、TTS、离线全量圣经。
 - 不引入 Capacitor/Cordova/Flutter/React Native/Compose。
 - 不发布到 Google Play/国内应用商店；不使用官方包名/图标对外分发。
@@ -175,8 +183,11 @@ bible_tjc_org/
 │       ├── res/values/{strings,colors,themes}.xml
 │       ├── res/values-zh-rCN/strings.xml
 │       ├── res/xml/network_security_config.xml
+│       ├── res/menu/menu_quick.xml（实际；规划中的 menu_main.xml 未使用）
 │       ├── res/mipmap-*/ic_launcher...
-│       └── assets/error.html
+│       ├── assets/error.html
+│       ├── assets/page-fix.js（v0.2.3 之后；此前内联在 MainActivity.kt）
+│       └── assets/t2s.txt（繁转简字表；2,971 对）
 ├── .github/workflows/android.yml
 ├── docs/plan.md
 ├── .gitignore
@@ -184,6 +195,8 @@ bible_tjc_org/
 ```
 
 原则：**单模块、单 Activity、单主 WebView**。不拆 feature 模块，不引入 DI 框架、数据库、网络库。
+
+> 实际结构差异（v0.2.3 之后）：未拆 `WebViewHost.kt`；`MainActivity.kt` 仍是唯一 Activity；菜单为 `menu_quick.xml`（规划中的 `menu_main.xml` 未创建）；修复脚本已外置到 `assets/page-fix.js`，繁转简字表为 `assets/t2s.txt`。
 
 ### 3.3 关键技术点
 
@@ -271,12 +284,13 @@ bible_tjc_org/
 
 - **多语言**：站点自带 `lang` 参数与语言设置；App 不覆盖站点语言。App 自身字符串提供 `en`、`zh-rCN`（可选 `zh-rTW`），跟随系统。
 - **深色模式**：优先让站点通过 `prefers-color-scheme` 自行适配；WebView 不强制算法深色（避免“双重变暗”）；状态栏/导航栏颜色随主题切换。若站点不支持深色，保持浅色，不强行反色。
-- **中文排版**：不注入 CSS、不替换字体；`textZoom=100` 起步；测试简体/繁体、系统字体放大 1.3×、长经文人名/原文混排；发现问题优先反馈站点，不在壳里硬改。
+- **中文排版**：历史规划为不注入 CSS、不替换字体。**实际（v0.2.3+）**：仅注入最小样式（`html` 顶部 padding 归零/`scroll-padding-top`、`header.appbar` 贴顶与不透明、品牌外链隐藏），不替换字体，不改站点其它排版；`textZoom=100`。测试简体/繁体、系统字体放大 1.3×、长经文人名/原文混排；发现问题优先反馈站点，不在壳里大面积改样式。
 - **字体**：站点若使用 Google Fonts 或外部字体，在国内网络可能加载失败；壳不内置受版权保护字体；失败时接受系统字体回退。
 
 #### 3.3.8 安全
 
-- 不注册 `@JavascriptInterface`；如确需 JS ↔ 原生通信，使用 `WebViewCompat.addWebMessageListener`，严格限制 origin 为 `https://bible.tjc.org`。
+- 历史规划：不注册 `@JavascriptInterface`；如确需 JS ↔ 原生通信，使用 `WebViewCompat.addWebMessageListener`，严格限制 origin 为 `https://bible.tjc.org`。
+- **实际（v0.2.3+）**：使用 `addJavascriptInterface` 暴露 `ErhemaTheme`（主题上报）与 `ErhemaScroll`（回顶状态），原生侧按顶层 `webView.url` 的 host 校验（`bible.tjc.org` / `appassets.androidplatform.net`）。已知风险：接口会注入该 WebView 的所有 frame，第三方 iframe 理论上可调用；当前桥只做主题/滚动状态，影响面小。后续若增加文件、账号、下载 token 等敏感能力，应改用 `addWebMessageListener` 并严格配置 `allowedOriginRules`。
 - `android:usesCleartextTraffic="false"` + `network_security_config` 禁止明文。
 - 只有 Launcher Activity `exported=true`；其他组件不导出。
 - 校验外部 Intent；捕获 `ActivityNotFoundException`；不把任意 URL 交给 `intent:`。
@@ -295,7 +309,8 @@ bible_tjc_org/
 
 **入口与 UI**
 
-- 主界面右上角菜单 → “设置” → “User-Agent”。
+- 历史规划：主界面右上角菜单 → “设置” → “User-Agent”。
+- **实际（v0.2.3+）**：无原生 Toolbar；右侧边缘三点把手 → 快捷菜单 → “UA 设置”，另有桌面图标长按静态快捷方式。繁转简开关也在同一快捷菜单中。
 - 三个单选：
   1. **默认（WebView）**：不覆盖，使用 `WebSettings.getDefaultUserAgent(context)`（或保留 WebView 初始值）。
   2. **桌面版 Chrome（预设）**：使用一个固定、可维护的桌面 Chrome UA 常量（示例：`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36`；版本号随发版维护，不动态抓取）。
@@ -364,7 +379,8 @@ bible_tjc_org/
 - 签名：
   - 本地：`keystore.properties`（**加入 .gitignore，不提交**）。
   - CI：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 Secrets；解码到 `$RUNNER_TEMP`。
-  - `signingConfigs.release` 仅在环境变量齐全时创建；缺失时让 release 构建**快速失败**，不要回退 debug 签名。
+  - 历史规划：`signingConfigs.release` 仅在环境变量齐全时创建；缺失时让 release 构建**快速失败**，不要回退 debug 签名。
+  - **实际（v0.2.3+）**：`signingConfig = signingConfigs.findByName("release")`；四个环境变量缺失时该配置为 `null`，本地 `assembleRelease` 可能产出 `app-release-unsigned.apk`。CI 的 `apksigner verify` 会拦截；本地发版需人工确认 APK 已签名。
   - 构建后 `apksigner verify --print-certs` 校验；`mapping.txt` 作为 artifact 留存。
 - 包名：不要使用 `org.tjc.erhema`；建议 `io.github.iyaoyaoo.erhema` 或类似自有命名空间，并在应用名标注“非官方”。
 
@@ -432,7 +448,8 @@ bible_tjc_org/
 
 - tag 构建时解码 `ANDROID_KEYSTORE_BASE64` 到 `$RUNNER_TEMP/release.keystore`。
 - 用 `keytool -list` 校验 keystore 可读；密码通过环境变量传入，不写在命令行参数里。
-- Gradle 从环境变量读取路径/密码/alias；缺失时 `throw GradleException`，不要静默产出未签名 APK。
+- 历史规划：Gradle 从环境变量读取路径/密码/alias；缺失时 `throw GradleException`，不要静默产出未签名 APK。
+- **实际（v0.2.3+）**：缺失时不 `throw`，而是 `signingConfig = null`，可能产出 unsigned APK；CI 的 `apksigner verify` 负责拦截，本地发版需人工确认。
 - 构建后 `apksigner verify`；`mapping.txt` 与 APK/AAB 一起上传。
 - 发版后清理临时 keystore（runner 临时目录本身会销毁，但仍建议显式 `rm`）。
 
@@ -672,7 +689,7 @@ base64 -i release.keystore | tr -d '\n' > keystore.b64
 | 用户切换 UA 后行为变化 | 页面仍移动布局/排版错乱；登录、音频或下载异常；Vercel 仍 429 或结果变化 | 体验不一致；用户误以为“改 UA 就能绕过” | 明确“仅桌面版/兼容性”定位与免责声明；应用前确认重载；保留默认/恢复默认；显示当前 UA；不承诺通过校验/登录；不自动轮换 UA。 |
 | Google 登录被拒 | 登录页 `403 disallowed_useragent` 或空白 | 账户功能不可用 | 先用 WebView 实测；失败切 Custom Tabs/浏览器；v1 不把登录作为硬验收；用户自定义 UA 可能改变结果，但不保证；不把改 UA 作为修复手段；若必须，需站点/后端配合原生 OAuth，另立项目。 |
 | OAuth Cookie 不共享 | 浏览器登录成功，App 仍未登录 | 笔记/书签不可用 | 优先全部在 WebView 内完成；`CookieManager` 持久化；不要清 Cookie；接受 Custom Tabs 的隔离限制并提示。 |
-| CSP 限制 | DevTools 报 CSP violation；脚本/接口被阻断 | 页面功能缺失 | 不注入 JS；确认是站点自身 CSP 还是 WebView 差异；壳层不做“关闭 CSP”这种不可能操作；反馈站点。 |
+| CSP 限制 | DevTools 报 CSP violation；脚本/接口被阻断 | 页面功能缺失 | 实际注入 `assets/page-fix.js` 与最小 CSS；`<style>` 被拦截时用元素内联样式兜底；不尝试关闭 CSP；若脚本失效，按站点自身 CSP/改版排查并反馈站点。 |
 | 混合内容 | 控制台 `Mixed Content` 报错 | 图片/音频/接口失败 | `MIXED_CONTENT_NEVER_ALLOW`；定位 http 资源；要求站点改 https；不要全局放宽。 |
 | X-Frame-Options | 仅在使用 iframe 时相关 | 当前无影响 | 保持顶层加载；不引入 iframe 包裹。 |
 | Cloudflare/其他边缘 | 403/500、CORS 错误 | API 不可用 | 站点当前主域是 Vercel；旧 API 曾用 Cloudflare。以真机网络日志为准；不尝试绕过；必要时反馈站点。 |
@@ -731,7 +748,8 @@ base64 -i release.keystore | tr -d '\n' > keystore.b64
 
 - 两台以上真机/两个以上 WebView 版本均无法通过 Vercel 校验，且没有站点方认可的解决方案。
 - Google 登录是硬需求，但 WebView 被 Google 拒绝，且无法通过站点/后端配合解决。
-- 需要修改站点、抓取/镜像内容、注入大段 JS，或**默认自动伪装 UA、把 UA 修改作为绕过 Vercel/登录限制的手段**，或对外承诺“改 UA 可通过校验/登录”才能继续。
+- 历史红线：需要修改站点、抓取/镜像内容、注入大段 JS，或**默认自动伪装 UA、把 UA 修改作为绕过 Vercel/登录限制的手段**，或对外承诺“改 UA 可通过校验/登录”才能继续。
+- **实际注记（v0.2.3+）**：已注入约 11.4KB `assets/page-fix.js` + 17.8KB `assets/t2s.txt`，属于显示层修复，不修改站点数据/Cookie/服务端内容。若未来需要注入站点业务逻辑、修改站点数据或绕过安全挑战，仍视为停止条件。
 - 为解决 WebView 问题而引入 Capacitor/Cordova/Flutter/React Native 等框架。
 - APK 体积 >10 MB 或构建时间 >10 分钟，且优化后仍无改善。
 - CI 连续两次无法完成签名/Release，且原因未定位。
@@ -772,13 +790,14 @@ base64 -i release.keystore | tr -d '\n' > keystore.b64
 5. 生命周期：onPause/onResume、pauseTimers、Cookie flush；音频前台播放，切后台暂停；不做后台播放/前台服务。
 6. 多语言/深色/中文排版：不覆盖站点 CSS；跟随站点与系统；不强制算法深色。
 7. 版本号：tag vX.Y.Z → versionName=X.Y.Z，versionCode=X*10000+Y*100+Z；tag 不可重复发版。
-8. 签名：keystore 只从 CI Secrets 读取；缺失时 release 快速失败；构建后 apksigner 校验。
+8. 历史规划：签名 keystore 只从 CI Secrets 读取；缺失时 release 快速失败；构建后 apksigner 校验。**实际（v0.2.3+）**：缺失签名时不 fail-fast，可能产出 unsigned APK；CI 的 `apksigner verify` 会拦截，本地发版需人工确认。
 9. R8：release 开启 minify + shrinkResources；保留 mapping.txt。
 10. GitHub Actions：push main / PR 构建 debug artifact；push tag v* 构建签名 release 并创建 Release，附加 APK（可选 AAB）与 SHA256；失败上传 reports；不使用 pull_request_target。
 11. UA 设置（v1）：设置入口；默认 WebView / 桌面 Chrome 预设 / 自定义；SharedPreferences 持久化；启动前应用；切换后重载当前 URL（必要时重建 WebView）；校验 1–512 字符、拒绝 CR/LF/控制字符、非 ASCII、空值回退默认；恢复默认；免责声明；下载/弹窗继承当前 UA。
 
 禁止项
-- 不修改、镜像、抓取、批量下载 bible.tjc.org 的内容；不绕过 Vercel 安全挑战；不默认自动伪装/伪造 UA；不把 UA 修改作为绕过 Vercel/登录限制的手段，不承诺改 UA 能通过校验/登录；不注入大段 JS 修改站点行为。
+- 历史规划：不修改、镜像、抓取、批量下载 bible.tjc.org 的内容；不绕过 Vercel 安全挑战；不默认自动伪装/伪造 UA；不把 UA 修改作为绕过 Vercel/登录限制的手段，不承诺改 UA 能通过校验/登录；不注入大段 JS 修改站点行为。
+- **实际（v0.2.3+）**：仅注入 `assets/page-fix.js` + `assets/t2s.txt` 做显示层修复（顶部工具条、品牌隐藏、回顶、繁转简、主题上报）；不修改站点数据/Cookie/服务端内容，不注入业务逻辑，不绕过安全挑战。
 - 不实现原生账号/笔记/支付/推送/TTS/离线全量圣经；不承诺登录/离线一定可用。
 - 不使用官方包名 org.tjc.erhema、官方图标/名称对外分发；不上架 Google Play/国内商店；不公开分发。
 - 不提交 keystore、密码、Token、签名文件；不 commit/push 除非用户明确要求。
